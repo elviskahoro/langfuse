@@ -13,7 +13,15 @@ export type InAppAgentMcpToolPolicy = {
   /** A mutating tool the in-app agent key may call without a write approval. */
   allowWithoutWriteApproval?: true;
   scope: ProjectScope;
+  /** Required in the same project as the primary scope. */
+  additionalScopes?: readonly ProjectScope[];
 };
+
+const topicsWrite = {
+  approval: "ask",
+  scope: "topics:CUD",
+  additionalScopes: ["topics:read"],
+} as const;
 
 // Exhaustive approval policy for Langfuse MCP tools. Keys use the unprefixed
 // MCP registry names and are the source of truth for the tool-name type below.
@@ -163,6 +171,23 @@ export const IN_APP_AGENT_LANGFUSE_MCP_TOOL_POLICIES = {
   listTopicMaps: { approval: "none", scope: "topics:read" },
   listTopicSummaries: { approval: "none", scope: "topics:read" },
   listTopicAssignments: { approval: "none", scope: "topics:read" },
+  getTopicFacet: { approval: "none", scope: "topics:read" },
+  getTopicMap: { approval: "none", scope: "topics:read" },
+  previewTopicMap: {
+    approval: "none",
+    scope: "topics:read",
+    additionalScopes: ["traces:read"],
+  },
+  testTopicFacet: {
+    ...topicsWrite,
+    additionalScopes: [...topicsWrite.additionalScopes, "traces:read"],
+  },
+  createTopicFacet: topicsWrite,
+  updateTopicFacet: topicsWrite,
+  createTopicMap: topicsWrite,
+  updateTopicMap: topicsWrite,
+  refreshTopicMap: topicsWrite,
+  deleteTopicMap: { ...topicsWrite, approval: "always" },
   getV4MigrationData: { approval: "none", scope: "project:read" },
 } satisfies Record<string, InAppAgentMcpToolPolicy>;
 
