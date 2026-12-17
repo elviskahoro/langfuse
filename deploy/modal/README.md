@@ -14,7 +14,7 @@ Status: **wiring only, untested in this monorepo** (it was not installed or buil
 - modal-bullmq does not yet support `deduplication`, sharded queues, `QueueEvents` or metrics.
 
 ## Decisions
-- **Postgres:** DB9 (https://db9.ai), Neon as the fallback. Set `DATABASE_URL`/`DIRECT_URL`. Not tested.
+- **Postgres:** Neon (DB9 was tried first and rejected: 435 of 535 migrations applied after patching hash indexes, and the rest failed on `ALTER TABLE ... SET (...)`, `ADD PRIMARY KEY USING INDEX`, `LOCK TABLE ... ACCESS EXCLUSIVE` and primary-key swaps; Neon applied all 535 unmodified). Set `DATABASE_URL`/`DIRECT_URL` to the Neon connection string.
 - **Object storage:** a Modal Volume, no S3. `LANGFUSE_STORAGE_BACKEND=filesystem` selects `FileStorageService`, which reads and writes `LANGFUSE_FILE_STORAGE_DIR` (default `/data/storage`; mount the Volume there in both the web and worker containers). Presigned URLs become HMAC-signed links to `/api/storage/file` on the web app (`NEXTAUTH_URL`), which streams or writes the file; set `LANGFUSE_FILE_STORAGE_SECRET` (falls back to `SALT`). `LANGFUSE_S3_EVENT_UPLOAD_BUCKET` is still required by the env schema: set any placeholder.
   - Unit tests pass (4, in a scratch directory). **Not verified:** the monorepo build, the web route, and Volume visibility between containers (Modal Volumes may need `commit`/`reload` or a v2 Volume for one container to see another's writes; the JS SDK cannot do either, so use a v2 Volume and test it).
   - Only the deployment's own storage uses it; blob-storage integrations that pass an explicit provider keep theirs.
