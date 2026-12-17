@@ -1,4 +1,4 @@
-import { HotdataClient } from "./client";
+import { HotdataClient } from "../../packages/shared/src/server/clickhouse/hotdata/client";
 import { readFileSync, writeFileSync } from "fs";
 const corpus = JSON.parse(readFileSync("corpus.json", "utf8"));
 const c = new HotdataClient({
