@@ -128,6 +128,8 @@ const nextConfig = {
     "@opentelemetry/api",
     "@appsignal/opentelemetry-instrumentation-bullmq",
     "bullmq",
+    "modal",
+    "modal-bullmq",
     "@opentelemetry/sdk-node",
     "@opentelemetry/instrumentation-winston",
     "piscina",
