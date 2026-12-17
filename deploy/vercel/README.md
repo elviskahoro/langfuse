@@ -21,6 +21,6 @@ Status: **config only, not yet deployed or verified.** The web app builds as a N
 | `LANGFUSE_S3_*` | hosted S3-compatible bucket |
 
 ## Limits
-- **Read path only.** `insert`, `command` and `exec` throw `NOT_IMPLEMENTED` in hotdata mode, so ingestion, migrations and deletes do not work. The tables must be created and loaded in Hotdata another way.
+- **Writes:** `insert` works (NDJSON upload, then a Hotdata load that upserts by the table's logical key; the first insert into a missing table creates it with types detected from the data, so Map/Array columns follow the JSON shape). `command` and `exec` (deletes, DDL, ClickHouse migrations) still throw `NOT_IMPLEMENTED`.
 - **No worker.** The BullMQ worker (`worker/`) needs an always-on process; it cannot run on Vercel. Run it on Modal or another host (not yet configured).
 - Known query gaps: `corpus/GAPS.md` and the issues tracked in elviskahoro/langfuse #1-#4.

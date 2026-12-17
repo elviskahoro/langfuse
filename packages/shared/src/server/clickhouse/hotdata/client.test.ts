@@ -51,3 +51,65 @@ describe("HotdataClient", () => {
     ).toBe('FROM "a""b"');
   });
 });
+
+describe("HotdataClient.insert", () => {
+  it("uploads NDJSON and upserts by key with full rows", async () => {
+    const calls: { url: string; body?: string; method?: string }[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body as string, method: init?.method });
+      if (url.endsWith("/query"))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            columns: ["column_name"],
+            rows: [["id"], ["project_id"], ["name"]],
+            row_count: 3,
+          }),
+        } as Response;
+      if (url.endsWith("/uploads"))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            upload_id: "u1",
+            url: "https://s3/put",
+            finalize_token: "tok",
+          }),
+        } as Response;
+      return { ok: true, status: 200, json: async () => ({}) } as Response;
+    });
+    const c = new HotdataClient({ ...opts, fetchImpl: f as any });
+    await c.insert({
+      table: "traces",
+      values: [
+        { id: "a", project_id: "p", name: "x" },
+        { id: "a", project_id: "p", name: "y" },
+        { id: "b", project_id: "p" },
+      ],
+    });
+    const put = calls.find((x) => x.url === "https://s3/put")!;
+    expect(put.method).toBe("PUT");
+    const rows = (put.body as unknown as Uint8Array).toString
+      ? Buffer.from(put.body as any)
+          .toString()
+          .trim()
+          .split("\n")
+          .map((l) => JSON.parse(l))
+      : [];
+    expect(rows).toEqual([
+      { id: "a", project_id: "p", name: "y" },
+      { id: "b", project_id: "p", name: null },
+    ]);
+    const load = calls.find((x) => x.url.includes("/loads"))!;
+    expect(JSON.parse(load.body!)).toMatchObject({
+      mode: "upsert",
+      key: ["project_id", "id"],
+      upload_id: "u1",
+    });
+  });
+  it("still refuses command/exec", async () => {
+    const c = new HotdataClient({ ...opts, fetchImpl: vi.fn() as any });
+    await expect(c.command({})).rejects.toBeInstanceOf(HotdataQueryError);
+  });
+});

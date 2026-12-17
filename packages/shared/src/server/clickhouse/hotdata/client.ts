@@ -30,6 +30,18 @@ export type HotdataQueryArgs = {
 
 const DEFAULT_API_URL = "https://api.hotdata.dev/v1";
 
+/** Logical key per Langfuse table (the part of the ClickHouse ORDER BY that identifies a row). */
+export const HOTDATA_TABLE_KEYS: Record<string, string[]> = {
+  traces: ["project_id", "id"],
+  observations: ["project_id", "id"],
+  scores: ["project_id", "id"],
+  dataset_run_items_rmt: ["project_id", "id"],
+  blob_storage_file_log: ["project_id", "id"],
+  events_full: ["project_id", "trace_id", "span_id"],
+  events_core: ["project_id", "trace_id", "span_id"],
+  audit_logs: ["id"],
+};
+
 export class HotdataQueryError extends Error {
   constructor(
     message: string,
@@ -139,17 +151,139 @@ export class HotdataClient {
 
   async close(): Promise<void> {}
 
-  // Read path only: writes are not implemented yet, so fail loudly instead of
-  // silently dropping data.
+  /** Table columns, from information_schema; cached because upserts need full rows. */
+  private columnCache = new Map<string, string[] | null>();
+  private async columnsOf(
+    table: string,
+    signal?: AbortSignal,
+  ): Promise<string[] | null> {
+    if (this.columnCache.has(table)) return this.columnCache.get(table)!;
+    const res = await this.post(
+      {
+        sql: `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${table.replace(/'/g, "''")}' ORDER BY ordinal_position`,
+      },
+      signal,
+    );
+    const cols = res.rows.length ? res.rows.map((r) => String(r[0])) : null;
+    if (cols) this.columnCache.set(table, cols);
+    return cols;
+  }
+
+  private authHeaders(): Record<string, string> {
+    return {
+      Authorization: `Bearer ${this.options.apiKey}`,
+      "Content-Type": "application/json",
+      "X-Workspace-Id": this.options.workspaceId,
+      "X-Database-Id": this.options.databaseId,
+    };
+  }
+
+  private async hotdataJson<T>(
+    path: string,
+    body: unknown,
+    extra: Record<string, string> = {},
+  ): Promise<T> {
+    const res = await this.fetchImpl(`${this.apiUrl}${path}`, {
+      method: "POST",
+      headers: { ...this.authHeaders(), ...extra },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as any;
+    if (!res.ok) {
+      throw new HotdataQueryError(
+        json?.error?.message ?? `Hotdata request failed (HTTP ${res.status})`,
+        res.status,
+        json?.error?.code,
+      );
+    }
+    return json as T;
+  }
+
+  /**
+   * ClickHouse `insert` as a Hotdata load: rows go up as NDJSON, then are
+   * upserted by the table's logical key (ReplacingMergeTree semantics: the last
+   * row for a key wins). The first load into a missing table creates it
+   * (`replace`), with types detected from the data.
+   */
+  async insert({
+    table,
+    values,
+  }: {
+    table: string;
+    values: Record<string, unknown>[];
+    format?: string;
+    [k: string]: unknown;
+  }): Promise<{ executed: boolean; query_id: string }> {
+    if (!values.length) return { executed: true, query_id: "" };
+    const key = HOTDATA_TABLE_KEYS[table];
+    const existing = await this.columnsOf(table);
+    // A full-row upsert must include every column; missing ones become null.
+    const cols = existing ?? [
+      ...new Set(values.flatMap((v) => Object.keys(v))),
+    ];
+    const dedup = new Map<string, Record<string, unknown>>();
+    for (const v of values) {
+      const row = Object.fromEntries(cols.map((c) => [c, v[c] ?? null]));
+      dedup.set(
+        key
+          ? key.map((k) => String(row[k])).join("\u0000")
+          : String(dedup.size),
+        row,
+      );
+    }
+    const ndjson =
+      [...dedup.values()].map((r) => JSON.stringify(r)).join("\n") + "\n";
+    const bytes = new TextEncoder().encode(ndjson);
+    const up = await this.hotdataJson<{
+      upload_id: string;
+      url: string;
+      headers?: Record<string, string>;
+      finalize_token: string;
+    }>("/uploads", {
+      content_type: "application/x-ndjson",
+      declared_size_bytes: bytes.length,
+    });
+    const put = await this.fetchImpl(up.url, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/x-ndjson",
+        ...(up.headers ?? {}),
+      },
+      body: bytes,
+    });
+    if (!put.ok)
+      throw new HotdataQueryError(
+        `upload failed (HTTP ${put.status})`,
+        put.status,
+        "UPLOAD_FAILED",
+      );
+    await this.hotdataJson(
+      `/uploads/${up.upload_id}/finalize`,
+      {},
+      { "x-upload-finalize-token": up.finalize_token },
+    );
+    await this.hotdataJson(
+      `/databases/${this.options.databaseId}/schemas/public/tables/${encodeURIComponent(table)}/loads`,
+      existing && key
+        ? { upload_id: up.upload_id, format: "json", mode: "upsert", key }
+        : {
+            upload_id: up.upload_id,
+            format: "json",
+            mode: existing ? "append" : "replace",
+          },
+    );
+    this.columnCache.delete(table);
+    return { executed: true, query_id: up.upload_id };
+  }
+
+  // Deletes and DDL are not implemented yet: fail loudly instead of silently
+  // dropping data.
   private unsupported(op: string): never {
     throw new HotdataQueryError(
       `Hotdata backend does not support ${op} yet (read path only)`,
       501,
       "NOT_IMPLEMENTED",
     );
-  }
-  async insert(_args?: unknown): Promise<never> {
-    return this.unsupported("insert");
   }
   async command(_args?: unknown): Promise<never> {
     return this.unsupported("command");
