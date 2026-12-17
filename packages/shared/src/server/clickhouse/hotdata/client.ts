@@ -57,6 +57,25 @@ export function inlineIdentifierParams(
   return { sql: out, params: rest };
 }
 
+const chLiteral = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(chLiteral).join(", ")}]`
+    : typeof v === "string"
+      ? `'${v.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`
+      : String(v);
+
+/** Hotdata binds array params from their ClickHouse literal text, not JSON arrays. */
+export function encodeParams(
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(params).map(([k, v]) => [
+      k,
+      Array.isArray(v) ? chLiteral(v) : v,
+    ]),
+  );
+}
+
 /**
  * Subset of @clickhouse/client's ResultSet that Langfuse's query helpers use:
  * json(), text(), query_id and response_headers.
@@ -157,7 +176,7 @@ export class HotdataClient {
       {
         sql: rewriteForHotdata(inlined.sql),
         dialect: "clickhouse",
-        params: inlined.params,
+        params: encodeParams(inlined.params),
       },
       abort_signal,
     );
