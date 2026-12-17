@@ -2,7 +2,7 @@ import { Queue } from "bullmq";
 import { logger } from "../logger";
 import { TQueueJobTypes, QueueName } from "../queues";
 import {
-  createNewRedisInstance,
+  createQueueConnection,
   redisQueueRetryOptions,
   getQueuePrefix,
 } from "./redis";
@@ -59,7 +59,7 @@ export class CodeEvalExecutionQueue {
       return CodeEvalExecutionQueue.instances.get(shardIndex) || null;
     }
 
-    const newRedis = createNewRedisInstance({
+    const newRedis = createQueueConnection({
       enableOfflineQueue: false,
       ...redisQueueRetryOptions,
     });

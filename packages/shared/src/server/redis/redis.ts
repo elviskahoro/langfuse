@@ -397,6 +397,17 @@ const modalQueueOptions = (queueName: string): BullMQOptionsWithRedis =>
     prefix: getQueuePrefix(queueName),
   }) as unknown as BullMQOptionsWithRedis;
 
+/**
+ * Connection for a BullMQ Queue built outside the options helpers. With the Modal
+ * queue backend the shim ignores the connection, so a placeholder keeps callers' null checks passing.
+ */
+export const createQueueConnection = (
+  additionalOptions: Partial<RedisOptions> = {},
+): Redis | Cluster | null =>
+  env.QUEUE_BACKEND === "modal"
+    ? ({} as unknown as Redis)
+    : createNewRedisInstance(additionalOptions);
+
 export const createBullMQQueueOptionsWithRedis = (
   queueName: string,
 ): BullMQOptionsWithRedis | null => {

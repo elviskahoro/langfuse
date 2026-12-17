@@ -63,7 +63,7 @@ def _runtime_env(extra: dict) -> dict:
     return env
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=604)
+@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=606)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(3000, startup_timeout=300)
 def web():
@@ -71,7 +71,19 @@ def web():
     subprocess.Popen(["pnpm", "--filter", "web", "exec", "next", "start", "-p", "3000", "-H", "0.0.0.0"], env=env, cwd="/app")
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, min_containers=1)
-def worker():
-    # BullMQ-style consumers must stay up; Modal restarts this function after the timeout.
-    subprocess.run(["node", "worker/dist/index.js"], cwd="/app", env=_runtime_env({}), check=False)
+@app.cls(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, min_containers=1, scaledown_window=3600)
+class Worker:
+    """Keeps the BullMQ-style consumers running: a warm container starts node on enter."""
+
+    @modal.enter()
+    def start(self):
+        print("worker: starting node", flush=True)
+        self.proc = subprocess.Popen(["node", "worker/dist/index.js"], cwd="/app", env=_runtime_env({}))
+
+    @modal.method()
+    def status(self) -> int | None:
+        return self.proc.poll()
+
+    @modal.exit()
+    def stop(self):
+        self.proc.terminate()

@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import { QueueName, type TQueueJobTypes } from "../queues";
 import {
-  createNewRedisInstance,
+  createQueueConnection,
   redisQueueRetryOptions,
   getQueuePrefix,
 } from "./redis";
@@ -17,7 +17,7 @@ export class InAppAgentRunQueue {
   > | null {
     if (InAppAgentRunQueue.instance) return InAppAgentRunQueue.instance;
 
-    const newRedis = createNewRedisInstance({
+    const newRedis = createQueueConnection({
       enableOfflineQueue: false,
       ...redisQueueRetryOptions,
     });
