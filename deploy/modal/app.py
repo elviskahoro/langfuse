@@ -14,6 +14,14 @@ import modal
 REPO = os.environ.get("LANGFUSE_REPO", "https://github.com/elviskahoro/langfuse.git")
 REF = os.environ.get("LANGFUSE_REF", "modal-deploy")
 
+def _sha(repo: str, ref: str) -> str:
+    return subprocess.run(["git", "ls-remote", repo, ref], capture_output=True, text=True, check=True).stdout.split()[0]
+
+
+# Pinning to commits keeps Modal's layer cache honest: a new commit rebuilds the layer.
+LANGFUSE_SHA = _sha(REPO, REF)
+BULLMQ_SHA = _sha("https://github.com/elviskahoro/modal-bullmq.git", "main")
+
 app = modal.App("langfuse")
 storage = modal.Volume.from_name("langfuse-storage", create_if_missing=True, version=2)
 secret = modal.Secret.from_name("langfuse")
@@ -30,7 +38,8 @@ image = (
     .env({"PATH": "/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"})
     .env({"DOCKER_BUILD": "1", "NEXT_MANUAL_SIG_HANDLE": "true", "CI": "1", "NEXT_TELEMETRY_DISABLED": "1"})
     .run_commands(
-        f"git clone --depth 1 -b {REF} {REPO} /app",
+        f"git clone {REPO} /app && cd /app && git checkout {LANGFUSE_SHA}",
+        f"cd /app && sed -i 's#modal-bullmq\\#main#modal-bullmq\\#{BULLMQ_SHA}#' pnpm-workspace.yaml",
         "cd /app && pnpm install --no-frozen-lockfile",
         "cd /app && NODE_OPTIONS=--max-old-space-size=14000 turbo run build --filter=web --filter=worker",
         gpu=None,
