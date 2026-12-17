@@ -55,15 +55,23 @@ COMMON = dict(
 )
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=600)
+def _runtime_env(extra: dict) -> dict:
+    # DOCKER_BUILD=1 is for `next build` only: at runtime it switches off env validation,
+    # which also skips defaults and transforms (for example LANGFUSE_LOG_PROPAGATED_HEADERS).
+    env = {**os.environ, **extra}
+    env.pop("DOCKER_BUILD", None)
+    return env
+
+
+@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=601)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(3000, startup_timeout=300)
 def web():
-    env = {**os.environ, "PORT": "3000", "HOSTNAME": "0.0.0.0"}
+    env = _runtime_env({"PORT": "3000", "HOSTNAME": "0.0.0.0"})
     subprocess.Popen(["pnpm", "--filter", "web", "exec", "next", "start", "-p", "3000", "-H", "0.0.0.0"], env=env, cwd="/app")
 
 
 @app.function(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, min_containers=1)
 def worker():
     # BullMQ-style consumers must stay up; Modal restarts this function after the timeout.
-    subprocess.run(["node", "worker/dist/index.js"], cwd="/app", check=False)
+    subprocess.run(["node", "worker/dist/index.js"], cwd="/app", env=_runtime_env({}), check=False)
