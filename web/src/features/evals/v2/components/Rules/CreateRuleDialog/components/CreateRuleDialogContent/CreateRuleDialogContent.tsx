@@ -33,10 +33,11 @@ import { useLangfuseCloudRegion } from "@/src/features/organizations/hooks";
 import { useProject } from "@/src/features/projects/hooks";
 import { prepareNameForSave } from "@/src/features/evals/v2/fns/prepareNameForSave";
 import { getFilterAnalyticsProperties } from "@/src/features/evals/v2/fns/getFilterAnalyticsProperties";
-import { traceTranscriptAssignments } from "@/src/features/evals/v2/fns/rules/traceTranscriptAssignments";
+import { transcriptAssignments } from "@/src/features/evals/v2/fns/rules/transcriptAssignments";
 import { useCanViewTraceTranscriptsEvals } from "@/src/features/evals/transcriptEvalsAccess";
 import { useCanViewSessionEvals } from "@/src/features/evals/sessionEvalsAccess";
 import { resolveInitialRuleFilters } from "./resolveInitialRuleFilters";
+import { resolveInitialRuleTarget } from "./resolveInitialRuleTarget";
 
 export function CreateRuleDialogContent({
   projectId,
@@ -84,15 +85,12 @@ export function CreateRuleDialogContent({
       ? undefined
       : targetObject;
   const [ruleSetupStore] = useState(() => {
-    const ruleTargetObject =
-      sessionEvalsAvailable &&
-      initialTargetObject === EvalTargetObject.SESSION_TRANSCRIPT
-        ? EvalTargetObject.SESSION_TRANSCRIPT
-        : traceEvalsAvailable &&
-            (initialTargetObject === EvalTargetObject.TRACE_TRANSCRIPT ||
-              targetObject === EvalTargetObject.TRACE_TRANSCRIPT)
-          ? EvalTargetObject.TRACE_TRANSCRIPT
-          : (observationTargetObject ?? EvalTargetObject.EVENT);
+    const ruleTargetObject = resolveInitialRuleTarget({
+      initialTargetObject,
+      targetObject,
+      traceEvalsAvailable,
+      sessionEvalsAvailable,
+    });
     const defaultFilterFor = (target: EvalTargetObject): FilterState =>
       resolveInitialRuleFilters(
         isTranscriptTargetObject(target) && target !== ruleTargetObject
@@ -182,15 +180,13 @@ export function CreateRuleDialogContent({
         ? await createTraceTranscriptRule.mutateAsync({
             ...ruleInput,
             targetObject: EvalTargetObject.TRACE_TRANSCRIPT,
-            evaluatorAssignments: traceTranscriptAssignments(draft.assignments),
+            evaluatorAssignments: transcriptAssignments(draft.assignments),
           })
         : draft.targetObject === EvalTargetObject.SESSION_TRANSCRIPT
           ? await createSessionTranscriptRule.mutateAsync({
               ...ruleInput,
               targetObject: EvalTargetObject.SESSION_TRANSCRIPT,
-              evaluatorAssignments: traceTranscriptAssignments(
-                draft.assignments,
-              ),
+              evaluatorAssignments: transcriptAssignments(draft.assignments),
             })
           : await createRule.mutateAsync({
               ...ruleInput,
