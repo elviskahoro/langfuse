@@ -28,7 +28,7 @@ image = (
     .env({"DOCKER_BUILD": "1", "NEXT_MANUAL_SIG_HANDLE": "true", "CI": "1", "NEXT_TELEMETRY_DISABLED": "1"})
     .run_commands(
         f"git clone --depth 1 -b {REF} {REPO} /app",
-        "cd /app && pnpm install --frozen-lockfile",
+        "cd /app && pnpm install --no-frozen-lockfile",
         "cd /app && NODE_OPTIONS=--max-old-space-size=14000 turbo run build --filter=web --filter=worker",
         gpu=None,
     )
