@@ -20,11 +20,14 @@ secret = modal.Secret.from_name("langfuse")
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("git", "curl", "ca-certificates", "xz-utils", "build-essential", "python3")
+    .apt_install("git", "curl", "ca-certificates", "xz-utils", "build-essential", "python3", "pkg-config", "libssl-dev", "protobuf-compiler", "cmake")
     .run_commands(
         "curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1",
         "npm install -g turbo@2.11.14 pnpm@12.23.0",
+        # packages/native is a Rust (napi-rs) addon.
+        "curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal",
     )
+    .env({"PATH": "/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"})
     .env({"DOCKER_BUILD": "1", "NEXT_MANUAL_SIG_HANDLE": "true", "CI": "1", "NEXT_TELEMETRY_DISABLED": "1"})
     .run_commands(
         f"git clone --depth 1 -b {REF} {REPO} /app",
