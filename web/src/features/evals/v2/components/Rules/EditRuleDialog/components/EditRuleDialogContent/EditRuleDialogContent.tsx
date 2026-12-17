@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-deprecated -- Legacy UI usage retained during migration to design-system components. */
 import { showSuccessToast } from "@/src/features/notifications/showSuccessToast";
 import {
-  EvalTargetObject,
   EvalTemplateType,
+  isTranscriptTargetObject,
   observationVariableMappingList,
   singleFilterList,
 } from "@langfuse/shared";
@@ -101,13 +101,12 @@ export function EditRuleDialogContent({
       name: draft.name.trim(),
       filter: draft.filter,
       sampling: draft.sampling,
-      evaluatorMappings:
-        rule.targetObject === EvalTargetObject.TRACE_TRANSCRIPT
-          ? traceTranscriptAssignments(draft.assignments)
-          : draft.assignments.map((assignment) => ({
-              evaluatorId: assignment.evaluatorId,
-              variableMapping: assignment.variableMapping,
-            })),
+      evaluatorMappings: isTranscriptTargetObject(rule.targetObject)
+        ? traceTranscriptAssignments(draft.assignments)
+        : draft.assignments.map((assignment) => ({
+            evaluatorId: assignment.evaluatorId,
+            variableMapping: assignment.variableMapping,
+          })),
     });
     capture("evaluation_rules:update", {
       assignmentCount: draft.assignments.length,
