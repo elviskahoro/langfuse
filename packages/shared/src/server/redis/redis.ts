@@ -390,9 +390,17 @@ const getBullMQOptionsForRedisConnection = (
  * Creates a new Redis connection and returns the BullMQ queue options that use it.
  * Returns null only when the Redis connection cannot be created.
  */
+// modal-bullmq ignores the connection; it only needs a prefix-bearing options object.
+const modalQueueOptions = (queueName: string): BullMQOptionsWithRedis =>
+  ({
+    connection: null,
+    prefix: getQueuePrefix(queueName),
+  }) as unknown as BullMQOptionsWithRedis;
+
 export const createBullMQQueueOptionsWithRedis = (
   queueName: string,
 ): BullMQOptionsWithRedis | null => {
+  if (env.QUEUE_BACKEND === "modal") return modalQueueOptions(queueName);
   const connection = createNewRedisInstance({
     enableOfflineQueue: false,
     ...redisQueueRetryOptions,
@@ -410,6 +418,7 @@ export const createBullMQQueueOptionsWithRedis = (
 export const createBullMQWorkerOptionsWithRedis = (
   queueName: string,
 ): BullMQOptionsWithRedis | null => {
+  if (env.QUEUE_BACKEND === "modal") return modalQueueOptions(queueName);
   const connection = createNewRedisInstance(redisQueueRetryOptions);
 
   return connection

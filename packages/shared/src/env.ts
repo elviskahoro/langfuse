@@ -179,6 +179,8 @@ const EnvSchema = z.object({
   CLICKHOUSE_URL: z.url(),
   // `hotdata` sends reads to Hotdata's clickhouse dialect (read path only;
   // CLICKHOUSE_URL is still required by the schema and is unused).
+  // `modal` runs BullMQ queues on the modal-bullmq coordinator (needs MODAL_TOKEN_ID/SECRET and the bullmq override).
+  QUEUE_BACKEND: z.enum(["redis", "modal"]).default("redis"),
   CLICKHOUSE_BACKEND: z.enum(["clickhouse", "hotdata"]).default("clickhouse"),
   HOTDATA_API_KEY: z.string().optional(),
   HOTDATA_API_URL: z.url().optional(),
