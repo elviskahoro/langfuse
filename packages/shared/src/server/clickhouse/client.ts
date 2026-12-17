@@ -1,4 +1,5 @@
 import { createClient, type ClickHouseSettings } from "@clickhouse/client";
+import { HotdataClient } from "./hotdata/client";
 import { env } from "../../env";
 import { VERSION } from "../../constants/VERSION";
 import { NodeClickHouseClientConfigOptions } from "@clickhouse/client/dist/config";
@@ -200,6 +201,9 @@ export class ClickHouseClientManager {
     opts: NodeClickHouseClientConfigOptions,
     preferredClickhouseService: PreferredClickhouseService = "ReadWrite",
   ): ClickhouseClientType {
+    if (env.CLICKHOUSE_BACKEND === "hotdata") {
+      return this.getHotdataClient();
+    }
     const { settings, serviceClickhouseSettings } = this.generateClientSettings(
       opts,
       preferredClickhouseService,
@@ -288,6 +292,29 @@ export class ClickHouseClientManager {
     return this.clientMap.get(key)!.client;
   }
 
+  private hotdataClient?: HotdataClient;
+
+  private getHotdataClient(): ClickhouseClientType {
+    if (!this.hotdataClient) {
+      const { HOTDATA_API_KEY, HOTDATA_WORKSPACE_ID, HOTDATA_DATABASE_ID } =
+        env;
+      if (!HOTDATA_API_KEY || !HOTDATA_WORKSPACE_ID || !HOTDATA_DATABASE_ID) {
+        throw new Error(
+          "CLICKHOUSE_BACKEND=hotdata requires HOTDATA_API_KEY, HOTDATA_WORKSPACE_ID and HOTDATA_DATABASE_ID",
+        );
+      }
+      this.hotdataClient = new HotdataClient({
+        apiKey: HOTDATA_API_KEY,
+        apiUrl: env.HOTDATA_API_URL,
+        workspaceId: HOTDATA_WORKSPACE_ID,
+        databaseId: HOTDATA_DATABASE_ID,
+      });
+    }
+    // The Hotdata client implements the subset of ClickHouseClient the
+    // repositories call (query/insert/command/exec/close).
+    return this.hotdataClient as unknown as ClickhouseClientType;
+  }
+
   /**
    * A replaced client is not closed while the process runs. Closing ends all
    * its connections, also one that still carries a streamed response, and the
@@ -307,6 +334,9 @@ export class ClickHouseClientManager {
    * Close all client connections - useful for application shutdown
    */
   public closeAllConnections(): Promise<void[]> {
+    const hotdata = this.hotdataClient;
+    this.hotdataClient = undefined;
+    void hotdata?.close();
     const clients = [
       ...Array.from(this.clientMap.values(), (cached) => cached.client),
       ...this.replacedClients,

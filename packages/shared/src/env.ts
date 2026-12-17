@@ -177,6 +177,13 @@ const EnvSchema = z.object({
     .positive()
     .default(3600), // 1h
   CLICKHOUSE_URL: z.url(),
+  // `hotdata` sends reads to Hotdata's clickhouse dialect (read path only;
+  // CLICKHOUSE_URL is still required by the schema and is unused).
+  CLICKHOUSE_BACKEND: z.enum(["clickhouse", "hotdata"]).default("clickhouse"),
+  HOTDATA_API_KEY: z.string().optional(),
+  HOTDATA_API_URL: z.url().optional(),
+  HOTDATA_WORKSPACE_ID: z.string().optional(),
+  HOTDATA_DATABASE_ID: z.string().optional(),
   CLICKHOUSE_READ_ONLY_URL: z.url().optional(),
   CLICKHOUSE_EVENTS_READ_ONLY_URL: z.url().optional(),
   CLICKHOUSE_CLUSTER_ENABLED: z.enum(["true", "false"]).default("true"),

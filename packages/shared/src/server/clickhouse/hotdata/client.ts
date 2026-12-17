@@ -139,6 +139,25 @@ export class HotdataClient {
 
   async close(): Promise<void> {}
 
+  // Read path only: writes are not implemented yet, so fail loudly instead of
+  // silently dropping data.
+  private unsupported(op: string): never {
+    throw new HotdataQueryError(
+      `Hotdata backend does not support ${op} yet (read path only)`,
+      501,
+      "NOT_IMPLEMENTED",
+    );
+  }
+  async insert(_args?: unknown): Promise<never> {
+    return this.unsupported("insert");
+  }
+  async command(_args?: unknown): Promise<never> {
+    return this.unsupported("command");
+  }
+  async exec(_args?: unknown): Promise<never> {
+    return this.unsupported("exec");
+  }
+
   private async post(
     body: Record<string, unknown>,
     signal?: AbortSignal,
