@@ -49,4 +49,18 @@ describe("rewriteForHotdata", () => {
       ),
     ).toBe("WHERE x = 1 AND true");
   });
+  it("rewrites IN with an array param to has()", () => {
+    expect(r("WHERE id IN ({ids: Array(String)}) AND x = 1")).toBe(
+      "WHERE has({ids: Array(String)}, id) AND x = 1",
+    );
+    expect(r("WHERE t.org_id NOT IN {orgIds: Array(String)}")).toBe(
+      "WHERE NOT has({orgIds: Array(String)}, t.org_id)",
+    );
+    expect(r("WHERE id IN ('a', 'b')")).toBe("WHERE id IN ('a', 'b')");
+  });
+  it("maps maxOrNull and minOrNull", () => {
+    expect(r("SELECT maxOrNull(a), minOrNull(b + 1) FROM t")).toBe(
+      "SELECT max(a), min(b + 1) FROM t",
+    );
+  });
 });

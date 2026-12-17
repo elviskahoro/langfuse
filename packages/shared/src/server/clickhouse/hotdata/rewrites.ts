@@ -110,6 +110,17 @@ export function rewriteForHotdata(sql: string): string {
   t = rewriteCall(t, "minus", 2, ([a, b]) => `((${a}) - (${b}))`);
   t = rewriteCall(t, "multiply", 2, ([a, b]) => `((${a}) * (${b}))`);
   t = rewriteCall(t, "negate", 1, ([a]) => `(-(${a}))`);
+  // hotdata-cli#408: `x IN ({p: Array(T)})` and `x IN {p: Array(T)}` fail type
+  // coercion; has(array, x) is equivalent for a single array parameter.
+  t = t.replace(
+    /([\w."]+)\s+(NOT\s+)?IN\s*\(?\s*(\{\s*\w+\s*:\s*Array\([^}]*\})\s*\)?/gi,
+    (_m, x: string, not: string | undefined, p: string) =>
+      `${not ? "NOT " : ""}has(${p}, ${x})`,
+  );
+  // hotdata-cli#409: OrNull only differs from the plain aggregate in
+  // ClickHouse on empty input, where SQL aggregates already return NULL.
+  t = rewriteCall(t, "maxOrNull", 1, ([a]) => `max(${a})`);
+  t = rewriteCall(t, "minOrNull", 1, ([a]) => `min(${a})`);
   // hotdata-cli#394: indexHint only steers MergeTree index use; it never
   // changes results, so it is always true here.
   t = rewriteCall(t, "indexHint", 1, () => "true");

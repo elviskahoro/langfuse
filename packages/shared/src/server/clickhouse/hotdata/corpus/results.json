@@ -114,8 +114,7 @@
   "file": "packages/shared/src/server/repositories/dataset-items.ts",
   "interp": 0,
   "sql": "SELECT maxOrNull(created_at) as max_created_at, maxOrNull(dataset_item_version) as max_dataset_item_version FROM dataset_run_items_rmt WHERE project_id = {projectId: String} AND dataset_id = {datasetId: String} AND dataset_run_id = {runId: String}",
-  "ok": false,
-  "error": "Invalid function 'maxornull'.\nDid you mean 'ifnull'?"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/dataset-run-items.ts",
@@ -196,8 +195,7 @@
   "file": "packages/shared/src/server/repositories/events.ts",
   "interp": 0,
   "sql": "SELECT project_id, max(start_time) as last_trace_at FROM events_core WHERE project_id IN ({projectIds: Array(String)}) AND start_time >= now() - INTERVAL 30 DAY AND is_deleted = 0 GROUP BY project_id",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/events.ts",
@@ -267,8 +265,7 @@
   "file": "packages/shared/src/server/repositories/observations.ts",
   "interp": 1,
   "sql": "SELECT id, trace_id, project_id, type, parent_observation_id, start_time, end_time, name, metadata, level, status_message, version, 1 provided_model_name, internal_model_id, model_parameters, provided_usage_details, usage_details, provided_cost_details, cost_details, total_cost, usage_pricing_tier_id, usage_pricing_tier_name, completion_start_time, prompt_id, prompt_name, prompt_version, tool_definitions, tool_calls, tool_call_names, created_at, updated_at, event_ts FROM observations WHERE id IN ({ids: Array(String)}) AND project_id = {projectId: String} ORDER BY event_ts desc LIMIT 1 by id, project_id",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/observations.ts",
@@ -364,7 +361,7 @@
   "interp": 4,
   "sql": "WITH latencies AS ( SELECT prompt_id, prompt_version, start_time, end_time, usage_details, cost_details, dateDiff('millisecond', start_time, end_time) AS latency_ms FROM observations FINAL WHERE (type = 'GENERATION') AND (prompt_name IS NOT NULL) AND project_id={projectId: String} AND prompt_id IN ({promptIds: Array(String)}) 1 1 ) SELECT count(*) AS count, prompt_id, prompt_version, min(start_time) AS first_observation, max(start_time) AS last_observation, medianExact( 1 ) AS median_input_usage, medianExact( 1 ) AS median_output_usage, medianExact(cost_details['total']) AS median_total_cost, medianExact(latency_ms) AS median_latency_ms FROM latencies GROUP BY prompt_id, prompt_version ORDER BY prompt_version DESC",
   "ok": false,
-  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 330: Expected RParen, got Number ('1') near [)}) 1 1 ) SELECT]"
+  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 331: Expected RParen, got Number ('1') near [, prompt_id) 1 1 ) SELECT]"
  },
  {
   "file": "packages/shared/src/server/repositories/observations.ts",
@@ -378,7 +375,7 @@
   "interp": 1,
   "sql": "SELECT trace_id, sumMap(cost_details)['total'] AS total_cost, dateDiff('millisecond', min(start_time), max(end_time)) AS latency_ms FROM observations FINAL WHERE project_id = {projectId: String} AND trace_id IN ({traceIds: Array(String)}) 1",
   "ok": false,
-  "error": "Invalid function 'summap'.\nDid you mean 'st_mmax'?"
+  "error": "Invalid function 'summap'.\nDid you mean 'map'?"
  },
  {
   "file": "packages/shared/src/server/repositories/observations.ts",
@@ -398,15 +395,13 @@
   "file": "packages/shared/src/server/repositories/observations.ts",
   "interp": 0,
   "sql": "SELECT count(*) as count FROM observations WHERE project_id IN ({projectIds: Array(String)}) AND created_at >= {start: DateTime64(3)}",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/observations.ts",
   "interp": 0,
   "sql": "SELECT trace_id, id FROM observations WHERE project_id = {projectId: String} AND id IN ({observationIds: Array(String)})",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/observations.ts",
@@ -458,8 +453,7 @@
   "file": "packages/shared/src/server/repositories/scores-utils.ts",
   "interp": 1,
   "sql": "SELECT * FROM scores s WHERE s.project_id = {projectId: String} AND s.id IN ({scoreId: Array(String)}) 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
@@ -471,15 +465,13 @@
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 3,
   "sql": "select 1 from scores s WHERE s.project_id = {projectId: String} AND s.session_id IN ({sessionIds: Array(String)}) AND s.data_type IN ({dataTypes: Array(String)}) ORDER BY s.event_ts DESC 1 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 3,
   "sql": "select 1 from scores s WHERE s.project_id = {projectId: String} AND s.dataset_run_id IN ({runIds: Array(String)}) AND s.data_type IN ({dataTypes: Array(String)}) ORDER BY s.event_ts DESC 1 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
@@ -492,29 +484,27 @@
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 2,
   "sql": "select 1 from scores s WHERE s.project_id = {projectId: String} AND s.trace_id IN ({traceIds: Array(String)}) 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 2,
   "sql": "select 1 from scores s WHERE s.project_id = {projectId: String} AND s.observation_id IN ({observationIds: Array(String)}) AND s.data_type IN ({dataTypes: Array(String)}) 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 4,
   "sql": "SELECT 1 FROM ( SELECT 1 FROM scores s WHERE s.project_id = {projectId: String} AND s.timestamp >= {minStartTime: DateTime64(3)} 1 AND s.data_type IN ({dataTypes: Array(String)}) AND ( s.observation_id IN ({observationIds: Array(String)}) OR ( s.trace_id IN ({traceIds: Array(String)}) AND (s.observation_id IS NULL OR s.observation_id = '') AND s.session_id IS NULL AND s.dataset_run_id IS NULL ) ) ORDER BY s.event_ts DESC 1 ) s ORDER BY s.event_ts DESC LIMIT {scoreLimit: UInt32} BY s.trace_id",
   "ok": false,
-  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 131: Expected RParen, got Number ('1') near [3)} 1 AND s.]"
+  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 131: Expected RParen, got Number ('1') near [3)} 1 AND has(]"
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 4,
   "sql": "SELECT 1 FROM ( SELECT 1 FROM scores s WHERE s.project_id = {projectId: String} AND s.timestamp >= {startTimeFrom: DateTime64(3)} 1 AND s.dataset_run_id IN ({experimentIds: Array(String)}) AND s.data_type IN ({dataTypes: Array(String)}) AND s.trace_id IS NULL AND s.observation_id IS NULL AND s.session_id IS NULL ORDER BY s.event_ts DESC 1 ) s ORDER BY s.dataset_run_id ASC, s.event_ts DESC LIMIT {scoreLimit: UInt32} BY s.dataset_run_id",
   "ok": false,
-  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 132: Expected RParen, got Number ('1') near [3)} 1 AND s.]"
+  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 132: Expected RParen, got Number ('1') near [3)} 1 AND has(]"
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
@@ -619,8 +609,7 @@
   "file": "packages/shared/src/server/repositories/scores.ts",
   "interp": 0,
   "sql": "SELECT count(*) as count FROM scores WHERE project_id IN ({projectIds: Array(String)}) AND created_at >= {start: DateTime64(3)}",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/scores.ts",
@@ -690,14 +679,14 @@
   "interp": 2,
   "sql": "SELECT trace_id, max(event_ts) AS last_ts FROM events_core WHERE project_id = {projectId: String} AND start_time >= {now: DateTime64(3)} - INTERVAL 1 DAY AND trace_id != '' AND is_deleted = 0 AND NOT startsWith(environment, {internalEnvironmentPrefix: String}) AND environment NOT IN {publicInternalEnvironments: Array(String)} 1",
   "ok": false,
-  "error": "sql parser error: Expected: (, found: CAST at Line: 1, Column: 265"
+  "error": "Column in SELECT must be in GROUP BY or an aggregate function: While expanding wildcard, column \"events_core.trace_id\" must appear in the GROUP BY clause or must be part of an aggregate function, currently only \"max(events_core.event_ts)\" appears in the SELECT clause satisfies this requirement"
  },
  {
   "file": "packages/shared/src/server/repositories/topic-setup-events.ts",
   "interp": 1,
   "sql": "SELECT trace_id, toUnixTimestamp64Milli(min(start_time)) AS min_start, toUnixTimestamp64Milli(max(start_time)) AS max_start, sum(event_bytes) AS event_bytes FROM events_core WHERE project_id = {projectId: String} AND start_time >= {from: DateTime64(3)} - 1 AND trace_id IN {traceIds: Array(String)} AND is_deleted = 0 GROUP BY trace_id",
   "ok": false,
-  "error": "sql parser error: Expected: (, found: CAST at Line: 1, Column: 307"
+  "error": "type_coercion: Cannot coerce arithmetic expression Timestamp(ns) - Int64 to valid types"
  },
  {
   "file": "packages/shared/src/server/repositories/topic-setup-events.ts",
@@ -736,15 +725,13 @@
   "file": "packages/shared/src/server/repositories/traces.ts",
   "interp": 1,
   "sql": "SELECT * FROM traces WHERE id IN ({traceIds: Array(String)}) AND project_id = {projectId: String} 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/traces.ts",
   "interp": 1,
   "sql": "SELECT * FROM traces WHERE session_id IN ({sessionIds: Array(String)}) AND project_id = {projectId: String} 1",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/traces.ts",
@@ -763,15 +750,13 @@
   "file": "packages/shared/src/server/repositories/traces.ts",
   "interp": 0,
   "sql": "SELECT project_id, max(timestamp) as last_trace_at FROM traces WHERE project_id IN ({projectIds: Array(String)}) AND timestamp >= now() - INTERVAL 30 DAY GROUP BY project_id",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/traces.ts",
   "interp": 0,
   "sql": "SELECT count(*) as count FROM traces WHERE project_id IN ({projectIds: Array(String)}) AND created_at >= {start: DateTime64(3)}",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/traces.ts",
@@ -856,8 +841,7 @@
   "file": "packages/shared/src/server/repositories/traces.ts",
   "interp": 0,
   "sql": "SELECT id, project_id FROM traces WHERE id IN ({traceIds: Array(String)}) ORDER BY event_ts DESC LIMIT 1 by id, project_id;",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "packages/shared/src/server/repositories/traces.ts",
@@ -1004,28 +988,25 @@
   "interp": 1,
   "sql": "WITH filtered AS ( SELECT project_id AS projectId, source, if(ingestion_sdk_name = '', 'unknown', ingestion_sdk_name) AS sdkName, if(ingestion_sdk_version = '', 'unknown', ingestion_sdk_version) AS sdkVersion, ingestion_api_key AS publicKey, start_time FROM events_core WHERE project_id IN {projectIds: Array(String)} AND start_time >= {fromTimestamp: DateTime64(3)} AND start_time 1 {toTimestamp: DateTime64(3)} AND source IN {ingressSources: Array(String)} AND NOT startsWith(environment, 'langfuse-') AND ingestion_sdk_name NOT IN {internalSdkNames: Array(String)} AND is_deleted = 0 ), series AS ( SELECT projectId, source, sdkName, sdkVersion, publicKey, count() AS eventCount, min(start_time) AS firstSeenAt, max(start_time) AS lastSeenAt FROM filtered GROUP BY projectId, source, sdkName, sdkVersion, publicKey ), classified AS ( SELECT *, multiIf( lowerUTF8(trimBoth(sdkName)) IN ('python', 'langfuse-python'), 'python', lowerUTF8(trimBoth(sdkName)) IN ( 'javascript', 'js', 'typescript', 'ts', 'langfuse-js', 'langfuse-ts', '@langfuse/client', '@langfuse/browser', '@langfuse/core', '@langfuse/langchain', '@langfuse/otel', '@langfuse/openai', '@langfuse/tracing', '@langfuse/vercel-ai-sdk' ), 'javascript', NULL ) AS canonicalSdkName, match( lowerUTF8(sdkVersion), '^v?[0-9]+\\\\.[0-9]+\\\\.[0-9]+([-+].+|(a|b|rc)[0-9]+)?$' ) AS isValidSdkVersion, toUInt32OrNull(extract(lowerUTF8(sdkVersion), '^v?([0-9]+)\\\\.')) AS sdkVersionMajor, if(startsWith(source, 'otel'), 'otel', 'ingestion_api') AS ingestionPath, if(source = 'otel', 'realtime', 'delayed') AS deliveryMode, multiIf( sdkName = 'unknown' AND sdkVersion = 'unknown', 'missing_name_and_version', sdkName = 'unknown', 'missing_name', sdkVersion = 'unknown', 'missing_version', 'attributed' ) AS attributionStatus FROM series ), scored AS ( SELECT *, multiIf( canonicalSdkName = 'python', 4, canonicalSdkName = 'javascript', 5, NULL ) AS latestSdkMajor, multiIf( canonicalSdkName IS NULL, 'unknown', NOT isValidSdkVersion OR sdkVersionMajor IS NULL, 'unknown', sdkVersionMajor >= latestSdkMajor, 'compatible', 'upgrade_required' ) AS v4MigrationStatus, multiIf( canonicalSdkName IS NOT NULL, 'update_sdk', ingestionPath = 'otel', 'update_otel_instrumentation', 'upgrade_instrumentation' ) AS remediationType FROM classified ) SELECT projectId, source, ingestionPath, deliveryMode, sdkName, sdkVersion, canonicalSdkName, sdkVersionMajor, latestSdkMajor, isValidSdkVersion, attributionStatus, publicKey, v4MigrationStatus, remediationType, multiIf( remediationType = 'update_sdk', if(v4MigrationStatus = 'compatible', 'none', 'required'), remediationType = 'update_otel_instrumentation', if(deliveryMode = 'realtime', 'none', 'required'), 'required' ) AS actionLevel, eventCount, formatDateTime(firstSeenAt, '%Y-%m-%dT%H:%i:%SZ', 'UTC') AS firstSeen, formatDateTime(lastSeenAt, '%Y-%m-%dT%H:%i:%SZ', 'UTC') AS lastSeen FROM scored ORDER BY projectId ASC, lastSeenAt DESC, source ASC, sdkName ASC, sdkVersion ASC, publicKey ASC",
   "ok": false,
-  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 384: Expected RParen, got Number ('1') near [} AND start_time 1 {toTimestamp:]"
+  "error": "could not transpile clickhouse SQL to HotSQL: Parse error at line 1, column 386: Expected RParen, got Number ('1') near [} AND start_time 1 {toTimestamp:]"
  },
  {
   "file": "web/src/server/api/routers/models.ts",
   "interp": 0,
   "sql": "SELECT internal_model_id as modelId, MAX(start_time) as lastUsed FROM observations WHERE project_id = {projectId: String} AND type = 'GENERATION' AND internal_model_id IN ({modelIds: Array(String)}) GROUP BY internal_model_id",
-  "ok": false,
-  "error": "type_coercion: Can not find compatible types to compare Utf8View with [List(Utf8View)]"
+  "ok": true
  },
  {
   "file": "worker/src/backgroundMigrations/backfillAuditLogsToClickhouse.ts",
   "interp": 0,
   "sql": "SELECT toUnixTimestamp64Milli(minOrNull(timestamp)) AS oldest FROM audit_logs WHERE event_kind = 'change'",
-  "ok": false,
-  "error": "Invalid function 'minornull'.\nDid you mean 'ifnull'?"
+  "ok": true
  },
  {
   "file": "worker/src/backgroundMigrations/backfillAuditLogsToClickhouse.ts",
   "interp": 0,
   "sql": "SELECT DISTINCT id FROM audit_logs WHERE org_id IN {orgIds: Array(String)} AND timestamp >= {from: DateTime64(3)} AND timestamp <= {to: DateTime64(3)} AND event_kind = 'change'",
-  "ok": false,
-  "error": "sql parser error: Expected: (, found: CAST at Line: 1, Column: 52"
+  "ok": true
  },
  {
   "file": "worker/src/backgroundMigrations/backfillEventsFullFromDatasetRunItems.ts",
@@ -1101,14 +1082,14 @@
   "interp": 0,
   "sql": "SELECT o.project_id, o.trace_id, o.id AS span_id, CASE WHEN o.id = concat('t-', o.trace_id) THEN '' ELSE coalesce(o.parent_observation_id, concat('t-', o.trace_id)) END AS parent_span_id, o.start_time, o.end_time, o.name, o.type, coalesce(o.environment, '') AS environment, coalesce(o.version, '') AS version, '' as release, coalesce(o.input, '') AS input, coalesce(o.output, '') AS output, o.level AS level, coalesce(o.status_message, '') AS status_message, o.completion_start_time AS completion_start_time, coalesce(o.prompt_id, '') AS prompt_id, coalesce(o.prompt_name, '') AS prompt_name, o.prompt_version AS prompt_version, coalesce(o.internal_model_id, '') AS model_id, coalesce(o.provided_model_name, '') AS provided_model_name, coalesce(o.model_parameters, '{}') AS model_parameters, o.provided_usage_details AS provided_usage_details, o.usage_details AS usage_details, o.provided_cost_details AS provided_cost_details, o.cost_details AS cost_details, coalesce(o.total_cost, 0) AS total_cost, o.tool_definitions, o.tool_calls, o.tool_call_names, o.usage_pricing_tier_id, o.usage_pricing_tier_name, o.metadata, multiIf(mapContains(o.metadata, 'resourceAttributes'), 'otel-dual-write-experiments', 'ingestion-api-dual-write-experiments') AS source, [] as tags, false AS bookmarked, false AS public, '' AS trace_name, '' AS user_id, '' AS session_id FROM observations o WHERE o.project_id IN {projectIds: Array(String)} AND o.trace_id IN {traceIds: Array(String)} AND o.start_time >= {minTime: DateTime64(3)} - interval 4 hour AND o.start_time <= {maxTime: DateTime64(3)} + interval 7 day AND coalesce(o.environment, '') != 'langfuse-prompt-experiment' ORDER BY o.event_ts DESC LIMIT 1 BY o.project_id, o.trace_id, o.id",
   "ok": false,
-  "error": "sql parser error: Expected: (, found: CAST at Line: 1, Column: 1789"
+  "error": "type_coercion: Field resourceAttributes not found in struct"
  },
  {
   "file": "worker/src/features/eventPropagation/handleExperimentBackfill.ts",
   "interp": 0,
   "sql": "SELECT t.project_id, t.id AS trace_id, concat('t-', t.id) AS span_id, '' AS parent_span_id, t.timestamp AS start_time, '' AS end_time, t.name AS name, 'SPAN' AS type, coalesce(t.environment, '') AS environment, coalesce(t.version, '') AS version, coalesce(t.release, '') AS release, coalesce(t.input, '') AS input, coalesce(t.output, '') AS output, '' AS level, '' AS status_message, '' AS completion_start_time, '' AS prompt_id, '' AS prompt_name, '' AS prompt_version, '' AS model_id, '' AS provided_model_name, '' AS model_parameters, map() AS provided_usage_details, map() AS usage_details, map() AS provided_cost_details, map() AS cost_details, 0 AS total_cost, map() AS tool_definitions, [] AS tool_calls, [] AS tool_call_names, t.metadata, multiIf(mapContains(t.metadata, 'resourceAttributes'), 'otel-dual-write-experiments', 'ingestion-api-dual-write-experiments') AS source, t.tags, t.bookmarked, t.public, t.name AS trace_name, coalesce(t.user_id, '') AS user_id, coalesce(t.session_id, '') AS session_id FROM traces t WHERE t.project_id IN {projectIds: Array(String)} AND t.id IN {traceIds: Array(String)} AND t.timestamp >= {minTime: DateTime64(3)} - interval 4 hour AND t.timestamp <= {maxTime: DateTime64(3)} + interval 7 day AND coalesce(t.environment, '') != 'langfuse-prompt-experiment' ORDER BY t.event_ts DESC LIMIT 1 BY t.project_id, t.id",
   "ok": false,
-  "error": "sql parser error: Expected: (, found: CAST at Line: 1, Column: 1252"
+  "error": "Function 'map' expected at least one argument but received 0"
  },
  {
   "file": "worker/src/features/experiments/experimentServiceClickhouse.ts",
