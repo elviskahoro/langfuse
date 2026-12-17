@@ -95,6 +95,8 @@ packageExtensions:
     dependencies:
       https-proxy-agent: ^7.0.6
 allowBuilds:
+  # Pulled in by the modal SDK (modal-bullmq); it ships prebuilt binaries.
+  cbor-extract: false
   "@prisma/client": true
   "@prisma/engines": true
   "@sentry/cli": true
