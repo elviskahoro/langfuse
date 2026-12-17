@@ -12,3 +12,9 @@ Status: **wiring only, untested in this monorepo** (it was not installed or buil
 ## Known gaps
 - Langfuse also uses Redis directly (caches, locks, rate limits, ~11 Lua evals). Those paths use `redis?.` and degrade when `REDIS_CONNECTION_STRING` is unset, but which features break has not been checked. `elviskahoro/modal-redis` is the start of a replacement.
 - modal-bullmq does not yet support `deduplication`, sharded queues, `QueueEvents` or metrics.
+
+## Decisions
+- **Postgres:** DB9 (https://db9.ai), Neon as the fallback. Set `DATABASE_URL`/`DIRECT_URL`. Not tested.
+- **Object storage (S3):** to be replaced with Modal Volumes. Not started. Langfuse's storage layer is S3-API based (`StorageService`), and browser uploads and downloads use presigned URLs, which a Volume cannot issue, so this needs a small Modal web endpoint in front of a Volume or a new `StorageService` implementation.
+- **Redis (non-queue):** `elviskahoro/modal-redis` (Lua and MULTI done; untested against Langfuse's scripts).
+- **ClickHouse:** Hotdata (`CLICKHOUSE_BACKEND=hotdata`). Reads and `insert` work; `command`/`exec` (deletes, migrations) do not.
