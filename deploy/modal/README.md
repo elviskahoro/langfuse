@@ -15,6 +15,8 @@ Status: **wiring only, untested in this monorepo** (it was not installed or buil
 
 ## Decisions
 - **Postgres:** DB9 (https://db9.ai), Neon as the fallback. Set `DATABASE_URL`/`DIRECT_URL`. Not tested.
-- **Object storage (S3):** to be replaced with Modal Volumes. Not started. Langfuse's storage layer is S3-API based (`StorageService`), and browser uploads and downloads use presigned URLs, which a Volume cannot issue, so this needs a small Modal web endpoint in front of a Volume or a new `StorageService` implementation.
+- **Object storage:** a Modal Volume, no S3. `LANGFUSE_STORAGE_BACKEND=filesystem` selects `FileStorageService`, which reads and writes `LANGFUSE_FILE_STORAGE_DIR` (default `/data/storage`; mount the Volume there in both the web and worker containers). Presigned URLs become HMAC-signed links to `/api/storage/file` on the web app (`NEXTAUTH_URL`), which streams or writes the file; set `LANGFUSE_FILE_STORAGE_SECRET` (falls back to `SALT`). `LANGFUSE_S3_EVENT_UPLOAD_BUCKET` is still required by the env schema: set any placeholder.
+  - Unit tests pass (4, in a scratch directory). **Not verified:** the monorepo build, the web route, and Volume visibility between containers (Modal Volumes may need `commit`/`reload` or a v2 Volume for one container to see another's writes; the JS SDK cannot do either, so use a v2 Volume and test it).
+  - Only the deployment's own storage uses it; blob-storage integrations that pass an explicit provider keep theirs.
 - **Redis (non-queue):** `elviskahoro/modal-redis` (Lua and MULTI done; untested against Langfuse's scripts).
 - **ClickHouse:** Hotdata (`CLICKHOUSE_BACKEND=hotdata`). Reads and `insert` work; `command`/`exec` (deletes, migrations) do not.

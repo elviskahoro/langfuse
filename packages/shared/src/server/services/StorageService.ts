@@ -26,6 +26,7 @@ import {
 import { Storage, Bucket, GetSignedUrlConfig } from "@google-cloud/storage";
 import { JWT } from "google-auth-library";
 import { logger } from "../logger";
+import { getFileStorageService } from "./fileStorageFromEnv";
 import { env } from "../../env";
 import { GCPServiceAccountKeySchema } from "../../interfaces/customLLMProviderConfigSchemas";
 import { normalizeBlobStorageRegion } from "../../utils/stringChecks";
@@ -515,6 +516,15 @@ export class StorageServiceFactory {
     s3RequestTimeoutMs?: number;
     sendContentMd5?: boolean;
   }): StorageService {
+    if (env.LANGFUSE_STORAGE_BACKEND === "filesystem") {
+      // Selected for the deployment's own storage; blob-storage integrations
+      // that pass an explicit provider flag still get their own backend.
+      const useExplicit =
+        params.useAzureBlob !== undefined ||
+        params.useGoogleCloudStorage !== undefined ||
+        params.useOCIObjectStorage !== undefined;
+      if (!useExplicit) return getFileStorageService();
+    }
     if (
       params.useAzureBlob !== undefined
         ? params.useAzureBlob

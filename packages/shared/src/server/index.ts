@@ -5,6 +5,8 @@ import {
 } from "./repositories/events";
 
 export * from "./services/StorageService";
+export * from "./services/FileStorageService";
+export * from "./services/fileStorageFromEnv";
 export { type MediaPayloadKind } from "./media/MediaPayloadProcessor";
 export { type MediaInvalidReason } from "./media/MediaPayloadProcessor";
 export { type MediaIgnoredReason } from "./media/MediaPayloadProcessor";
