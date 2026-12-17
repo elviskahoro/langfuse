@@ -63,7 +63,7 @@ def _runtime_env(extra: dict) -> dict:
     return env
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=601)
+@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=604)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(3000, startup_timeout=300)
 def web():
