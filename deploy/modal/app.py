@@ -18,7 +18,7 @@ secret = modal.Secret.from_name("langfuse")
 
 # The image is built on RWX (.rwx/image.yml) and pushed to Cloudflare's registry. The registry
 # password is short-lived, so deploy.sh refreshes the `cf-registry` secret before each deploy.
-IMAGE_REF = os.environ["LANGFUSE_IMAGE"]  # registry.cloudflare.com/<account>/langfuse-modal:<sha12>
+IMAGE_REF = os.environ.get("LANGFUSE_IMAGE", "unset")  # only read at deploy time; registry.cloudflare.com/<account>/langfuse-modal:<sha12>
 registry_secret = modal.Secret.from_name("cf-registry")  # refreshed by deploy.sh
 image = modal.Image.from_registry(IMAGE_REF, secret=registry_secret, add_python="3.12").workdir("/app")
 
