@@ -1,0 +1,30 @@
+# End-to-end check of the Modal-oriented Langfuse stack, without Modal.
+#   rwx run .rwx/e2e.yml --init sha=<commit> --wait
+# Postgres, modal-redis and the HTTP queue coordinator run in the test task; Hotdata is the real backend.
+on:
+  cli:
+    init:
+      sha: ""
+
+base:
+  image: ubuntu:26.04
+  config: rwx/base 1.2.4
+
+tasks:
+  - key: build
+    call: ${{ run.dir }}/image.yml
+    init:
+      sha: ${{ init.sha }}
+
+  - key: e2e
+    use: build.tasks.image
+    runner:
+      cpus: 8
+      memory: 32gb
+    env:
+      HOTDATA_API_KEY: ${{ vaults.langfuse-e2e.secrets.HOTDATA_API_KEY }}
+      HOTDATA_WORKSPACE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_WORKSPACE_ID }}
+      HOTDATA_DATABASE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_DATABASE_ID }}
+    run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
+      bash /app/deploy/e2e/run.sh
