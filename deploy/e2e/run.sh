@@ -5,7 +5,15 @@
 set -euo pipefail
 cd /app
 LOGS=${LOGS:-/tmp/e2e-logs}; mkdir -p "$LOGS"
-fail() { echo "E2E FAILED: $1"; for f in "$LOGS"/*.log; do echo "--- $f"; tail -40 "$f"; done; exit 1; }
+cleanup() { pkill -f "worker/dist/index.js" || true; pkill -f "next start" || true; pkill -f coordinator_server.py || true; pkill -f "modal_redis" || true; }
+trap cleanup EXIT
+fail() {
+  echo "E2E FAILED: $1"
+  echo "--- worker (errors, no queue metrics)"; grep -i "error\|failed" "$LOGS/worker.log" | grep -v "Queue metrics\|fetch failed\|unused.invalid" | tail -30 | cut -c1-400
+  echo "--- web (errors)"; grep -i "error\|failed" "$LOGS/web.log" | grep -v "unused.invalid" | tail -15 | cut -c1-400
+  echo "--- otlp response"; cat "$LOGS/otlp.out" 2>/dev/null | head -c 500
+  exit 1
+}
 
 # Postgres
 sudo apt-get install -y postgresql python3-venv >/dev/null
