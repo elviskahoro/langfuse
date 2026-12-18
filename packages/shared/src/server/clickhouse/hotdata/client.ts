@@ -42,6 +42,17 @@ export const HOTDATA_TABLE_KEYS: Record<string, string[]> = {
   audit_logs: ["id"],
 };
 
+/** Hotdata's loader fails with HTTP 500 on empty objects and arrays, so they are sent as null. */
+const emptyToNull = (v: unknown): unknown =>
+  v === undefined ||
+  v === null ||
+  (Array.isArray(v) && v.length === 0) ||
+  (typeof v === "object" &&
+    !Array.isArray(v) &&
+    Object.keys(v as object).length === 0)
+    ? null
+    : v;
+
 export class HotdataQueryError extends Error {
   constructor(
     message: string,
@@ -239,6 +250,21 @@ export class HotdataClient {
     return `/databases/${this.options.databaseId}/schemas/public/tables/${encodeURIComponent(table)}/loads`;
   }
 
+  /** Delete rows by the table's logical key (pass objects that contain the key columns). */
+  async deleteByKey(table: string, rows: Record<string, unknown>[]) {
+    const key = HOTDATA_TABLE_KEYS[table];
+    if (!key) throw new Error(`no key known for table ${table}`);
+    if (!rows.length) return;
+    await this.hotdataJson(this.loadsPath(table), {
+      upload_id: await this.uploadRows(
+        rows.map((r) => Object.fromEntries(key.map((k) => [k, r[k]]))),
+      ),
+      format: "json",
+      mode: "delete",
+      key,
+    });
+  }
+
   /**
    * Create a table with typed columns: load one fully populated sample row
    * (`replace`), then delete it by key. Does nothing if the table exists.
@@ -292,7 +318,7 @@ export class HotdataClient {
     ];
     const dedup = new Map<string, Record<string, unknown>>();
     for (const v of values) {
-      const row = Object.fromEntries(cols.map((c) => [c, v[c] ?? null]));
+      const row = Object.fromEntries(cols.map((c) => [c, emptyToNull(v[c])]));
       dedup.set(
         key
           ? key.map((k) => String(row[k])).join("\u0000")
