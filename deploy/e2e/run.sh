@@ -8,7 +8,7 @@ LOGS=${LOGS:-/tmp/e2e-logs}; mkdir -p "$LOGS"
 fail() { echo "E2E FAILED: $1"; for f in "$LOGS"/*.log; do echo "--- $f"; tail -40 "$f"; done; exit 1; }
 
 # Postgres
-sudo apt-get install -y postgresql >/dev/null
+sudo apt-get install -y postgresql python3-venv >/dev/null
 VER=$(ls /usr/lib/postgresql | head -1)
 sudo pg_ctlcluster "$VER" main start
 sudo -u postgres psql -qc "ALTER USER postgres PASSWORD 'postgres'" -c "CREATE DATABASE langfuse"
@@ -17,7 +17,8 @@ sudo -u postgres psql -qc "ALTER USER postgres PASSWORD 'postgres'" -c "CREATE D
 rm -rf /tmp/svc && mkdir -p /tmp/svc && cd /tmp/svc
 git clone -q https://github.com/elviskahoro/modal-redis.git
 git clone -q https://github.com/elviskahoro/modal-bullmq.git
-python3 -m venv venv && ./venv/bin/pip install -q lupa
+python3 -m venv venv
+./venv/bin/pip install -q lupa
 (cd modal-redis && PYTHONPATH=src nohup /tmp/svc/venv/bin/python -m modal_redis > "$LOGS/redis.log" 2>&1 &)
 (cd modal-bullmq && nohup /tmp/svc/venv/bin/python coordinator_server.py 8787 > "$LOGS/coordinator.log" 2>&1 &)
 cd /app

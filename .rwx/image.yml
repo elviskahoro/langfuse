@@ -53,4 +53,4 @@ tasks:
       HOTDATA_DATABASE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_DATABASE_ID }}
     run: |
       export PATH="$HOME/.cargo/bin:$PATH"
-      bash /app/deploy/e2e/run.sh
+      timeout 900 bash /app/deploy/e2e/run.sh < /dev/null
