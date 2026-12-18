@@ -55,7 +55,7 @@ if [ "${BOMBADIL:-0}" = 1 ]; then
   (cd "$SPEC" && npm init -y >/dev/null && npm install --silent @antithesishq/bombadil@0.8.0)
   cp /app/deploy/e2e/bombadil.spec.ts "$SPEC/spec.ts"
   bombadil browser test --headless --no-sandbox --output-path="$LOGS/bombadil" --output-path-overwrite \
-    --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/ "$SPEC/spec.ts" || fail "bombadil found a violation"
+    --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/auth/sign-in "$SPEC/spec.ts" || fail "bombadil found a violation"
   echo "BOMBADIL OK"; exit 0
 fi
 
