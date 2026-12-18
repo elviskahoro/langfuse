@@ -150,7 +150,7 @@ export class FileStorageService implements StorageService {
   }
 
   /** Used by the web route: a read stream for a stored file. */
-  openReadStream(path: string) {
+  openReadStream(path: string): Readable {
     return createReadStream(this.resolvePath(path));
   }
   /** Used by the web route: verify a PUT body against the signed sha256 and write it. */
