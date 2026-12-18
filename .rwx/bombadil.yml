@@ -1,0 +1,88 @@
+# Bombadil property-based UI exploration of Langfuse on the e2e stack (see deploy/bombadil/README.md).
+#   rwx run .rwx/bombadil.yml --target bombadil-ui --init sha=<commit> --wait
+# `system` and `image` are identical to .rwx/image.yml so RWX reuses their cache.
+on:
+  cli:
+    init:
+      sha: ""
+
+base:
+  image: ubuntu:26.04
+  config: rwx/base 1.2.4
+
+tasks:
+  - key: system
+    run: |
+      export DEBIAN_FRONTEND=noninteractive
+      sudo apt-get update
+      sudo apt-get install -y git curl ca-certificates xz-utils build-essential python3 pkg-config libssl-dev protobuf-compiler cmake
+      curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | sudo tar -xJ -C /usr/local --strip-components=1
+      sudo npm install -g turbo@2.11.14 pnpm@12.23.0
+      sudo mkdir -p /app && sudo chown "$(id -u):$(id -g)" /app
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+
+  - key: image
+    use: system
+    runner:
+      cpus: 16
+      memory: 64gb
+    env:
+      DOCKER_BUILD: "1"
+      NEXT_MANUAL_SIG_HANDLE: "true"
+      CI: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      SHA: ${{ init.sha }}
+    run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
+      git clone https://github.com/elviskahoro/langfuse.git /app
+      cd /app && git checkout "$SHA"
+      BULLMQ_SHA=$(git ls-remote https://github.com/elviskahoro/modal-bullmq.git main | cut -f1)
+      sed -i "s#modal-bullmq\#main#modal-bullmq\#${BULLMQ_SHA}#" pnpm-workspace.yaml
+      pnpm install --no-frozen-lockfile
+      NODE_OPTIONS=--max-old-space-size=28000 turbo run build --filter=web --filter=worker
+      echo "/app" > $RWX_IMAGE/workspace
+
+  # Pinned Chrome for Testing build (checksum verified); bump version and sha256 together.
+  - key: chrome-install
+    run: |
+      set -euo pipefail
+      ver=158.0.8127.107
+      zip="$(mktemp --suffix=.zip)"
+      trap 'rm -f "${zip}"' EXIT
+      curl -fsSL "https://storage.googleapis.com/chrome-for-testing-public/${ver}/linux64/chrome-linux64.zip" -o "${zip}"
+      echo "6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7  ${zip}" | sha256sum -c -
+      sudo apt-get update
+      sudo apt-get install -y --no-install-recommends unzip ca-certificates fonts-liberation \
+        libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libcairo2 libcups2t64 libdbus-1-3 \
+        libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 \
+        libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
+      sudo rm -rf /opt/chrome
+      sudo mkdir -p /opt/chrome
+      sudo unzip -q "${zip}" -d /opt/chrome
+      sudo ln -sf /opt/chrome/chrome-linux64/chrome /usr/local/bin/google-chrome
+      google-chrome --version
+
+  - key: bombadil-install
+    run: |
+      set -euo pipefail
+      mkdir -p "$HOME/.local/bin"
+      curl -fsSL -o "$HOME/.local/bin/bombadil" \
+        https://github.com/antithesishq/bombadil/releases/download/v0.8.0/bombadil-x86_64-linux
+      echo "d9d1d2832cb23c874744a4f20526d2064ce8571c31f8ecd01ddf8e1c44da4814  $HOME/.local/bin/bombadil" | sha256sum -c -
+      chmod +x "$HOME/.local/bin/bombadil"
+      echo "$HOME/.local/bin" >> $RWX_ENV/PATH
+
+  - key: bombadil-ui
+    use: [image, chrome-install, bombadil-install]
+    timeout: 20m
+    runner:
+      cpus: 8
+      memory: 32gb
+    env:
+      HOTDATA_API_KEY: ${{ vaults.langfuse-e2e.secrets.HOTDATA_API_KEY }}
+      HOTDATA_WORKSPACE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_WORKSPACE_ID }}
+      HOTDATA_DATABASE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_DATABASE_ID }}
+      TIME_LIMIT: 2m
+    run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
+      timeout 1100 bash -c '. /app/deploy/e2e/stack.sh && bash /app/deploy/bombadil/seed.sh 5 && bash /app/deploy/bombadil/run.sh' < /dev/null

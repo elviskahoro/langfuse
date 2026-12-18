@@ -136,3 +136,4 @@ ds-bundle/
 
 # local redis snapshots
 dump.rdb
+bombadil-output

@@ -1,0 +1,7 @@
+{
+  "name": "langfuse-bombadil",
+  "private": true,
+  "devDependencies": {
+    "@antithesishq/bombadil": "^0.8.0"
+  }
+}
