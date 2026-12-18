@@ -1,5 +1,6 @@
 # Builds the Langfuse web + worker image for Modal (see deploy/modal/app.py).
 #   rwx image build .rwx/image.yml --target image --init sha=<commit> --push-to <ref>
+#   rwx run .rwx/image.yml --target e2e --init sha=<commit> --wait   (end-to-end check, no Modal)
 on:
   cli:
     init:
@@ -40,3 +41,16 @@ tasks:
       pnpm install --no-frozen-lockfile
       NODE_OPTIONS=--max-old-space-size=28000 turbo run build --filter=web --filter=worker
       echo "/app" > $RWX_IMAGE/workspace
+
+  - key: e2e
+    use: image
+    runner:
+      cpus: 8
+      memory: 32gb
+    env:
+      HOTDATA_API_KEY: ${{ vaults.langfuse-e2e.secrets.HOTDATA_API_KEY }}
+      HOTDATA_WORKSPACE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_WORKSPACE_ID }}
+      HOTDATA_DATABASE_ID: ${{ vaults.langfuse-e2e.secrets.HOTDATA_DATABASE_ID }}
+    run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
+      bash /app/deploy/e2e/run.sh
