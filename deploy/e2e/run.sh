@@ -51,8 +51,11 @@ curl -sf -o /dev/null http://127.0.0.1:3000/api/public/health || fail "web did n
 
 # BOMBADIL=1: fuzz the running web app with Bombadil instead of the Hotdata round trip.
 if [ "${BOMBADIL:-0}" = 1 ]; then
+  SPEC=/tmp/bombadil-spec; rm -rf "$SPEC"; mkdir -p "$SPEC"
+  (cd "$SPEC" && npm init -y >/dev/null && npm install --silent @antithesishq/bombadil@0.8.0)
+  cp /app/deploy/e2e/bombadil.spec.ts "$SPEC/spec.ts"
   bombadil browser test --headless --no-sandbox --output-path="$LOGS/bombadil" --output-path-overwrite \
-    --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/ || fail "bombadil found a violation"
+    --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/ "$SPEC/spec.ts" || fail "bombadil found a violation"
   echo "BOMBADIL OK"; exit 0
 fi
 
