@@ -17,18 +17,19 @@ tasks:
       sudo apt-get install -y git curl ca-certificates xz-utils build-essential python3 pkg-config libssl-dev protobuf-compiler cmake
       curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | sudo tar -xJ -C /usr/local --strip-components=1
       sudo npm install -g turbo@2.11.14 pnpm@12.23.0
+      sudo mkdir -p /app && sudo chown "$(id -u):$(id -g)" /app
       curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
 
   - key: image
     use: system
     env:
-      PATH: /root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
       DOCKER_BUILD: "1"
       NEXT_MANUAL_SIG_HANDLE: "true"
       CI: "1"
       NEXT_TELEMETRY_DISABLED: "1"
       SHA: ${{ init.sha }}
     run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
       git clone https://github.com/elviskahoro/langfuse.git /app
       cd /app && git checkout "$SHA"
       BULLMQ_SHA=$(git ls-remote https://github.com/elviskahoro/modal-bullmq.git main | cut -f1)
