@@ -22,6 +22,9 @@ tasks:
 
   - key: image
     use: system
+    runner:
+      cpus: 16
+      memory: 64gb
     env:
       DOCKER_BUILD: "1"
       NEXT_MANUAL_SIG_HANDLE: "true"
@@ -35,5 +38,5 @@ tasks:
       BULLMQ_SHA=$(git ls-remote https://github.com/elviskahoro/modal-bullmq.git main | cut -f1)
       sed -i "s#modal-bullmq\#main#modal-bullmq\#${BULLMQ_SHA}#" pnpm-workspace.yaml
       pnpm install --no-frozen-lockfile
-      NODE_OPTIONS=--max-old-space-size=14000 turbo run build --filter=web --filter=worker
+      NODE_OPTIONS=--max-old-space-size=28000 turbo run build --filter=web --filter=worker
       echo "/app" > $RWX_IMAGE/workdir
