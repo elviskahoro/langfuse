@@ -199,6 +199,75 @@ export class HotdataClient {
     return json as T;
   }
 
+  /** Upload NDJSON rows and return the finalized upload id. */
+  private async uploadRows(rows: Record<string, unknown>[]): Promise<string> {
+    const bytes = new TextEncoder().encode(
+      rows.map((r) => JSON.stringify(r)).join("\n") + "\n",
+    );
+    const up = await this.hotdataJson<{
+      upload_id: string;
+      url: string;
+      headers?: Record<string, string>;
+      finalize_token: string;
+    }>("/uploads", {
+      content_type: "application/x-ndjson",
+      declared_size_bytes: bytes.length,
+    });
+    const put = await this.fetchImpl(up.url, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/x-ndjson",
+        ...(up.headers ?? {}),
+      },
+      body: bytes,
+    });
+    if (!put.ok)
+      throw new HotdataQueryError(
+        `upload failed (HTTP ${put.status})`,
+        put.status,
+        "UPLOAD_FAILED",
+      );
+    await this.hotdataJson(
+      `/uploads/${up.upload_id}/finalize`,
+      {},
+      { "x-upload-finalize-token": up.finalize_token },
+    );
+    return up.upload_id;
+  }
+
+  private loadsPath(table: string) {
+    return `/databases/${this.options.databaseId}/schemas/public/tables/${encodeURIComponent(table)}/loads`;
+  }
+
+  /**
+   * Create a table with typed columns: load one fully populated sample row
+   * (`replace`), then delete it by key. Does nothing if the table exists.
+   */
+  async bootstrapTable(
+    table: string,
+    sample: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (await this.columnsOf(table)) return false;
+    const key = HOTDATA_TABLE_KEYS[table];
+    await this.hotdataJson(this.loadsPath(table), {
+      upload_id: await this.uploadRows([sample]),
+      format: "json",
+      mode: "replace",
+    });
+    if (key) {
+      await this.hotdataJson(this.loadsPath(table), {
+        upload_id: await this.uploadRows([
+          Object.fromEntries(key.map((k) => [k, sample[k]])),
+        ]),
+        format: "json",
+        mode: "delete",
+        key,
+      });
+    }
+    this.columnCache.delete(table);
+    return true;
+  }
+
   /**
    * ClickHouse `insert` as a Hotdata load: rows go up as NDJSON, then are
    * upserted by the table's logical key (ReplacingMergeTree semantics: the last
