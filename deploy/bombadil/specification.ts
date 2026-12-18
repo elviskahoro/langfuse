@@ -33,6 +33,12 @@ const fillLogin = registerCustomAction(
     if (!email || !password) throw new Error("login form not found");
     setValue(email, "e2e@example.com");
     setValue(password, "e2e-password-123");
+    // Submit so one action reaches the authenticated pages.
+    const submit = Array.from(document.querySelectorAll("button")).find((b) =>
+      /sign in/i.test(b.textContent ?? ""),
+    );
+    if (!submit) throw new Error("sign-in button not found");
+    submit.click();
   },
 );
 
@@ -57,6 +63,6 @@ const fixtureActions = actions(() => [
 export const explore = weighted([
   [100, clicks],
   [30, inputs],
-  [20, fixtureActions],
+  [40, fixtureActions],
   [10, scroll],
 ]);
