@@ -35,10 +35,14 @@ def _runtime_env(extra: dict) -> dict:
     # which also skips defaults and transforms (for example LANGFUSE_LOG_PROPAGATED_HEADERS).
     env = {**os.environ, **extra}
     env.pop("DOCKER_BUILD", None)
+    # modal-redis publishes its tunnel address (it changes on every restart) in a Dict.
+    address = modal.Dict.from_name("modal-redis-meta").get("address")
+    if address:
+        env["REDIS_CONNECTION_STRING"] = f"redis://{address}"
     return env
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=606)
+@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=608)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(3000, startup_timeout=300)
 def web():
