@@ -1,0 +1,38 @@
+# Builds the Langfuse web + worker image for Modal (see deploy/modal/app.py).
+#   rwx image build .rwx/image.yml --target image --init sha=<commit> --push-to <ref>
+on:
+  cli:
+    init:
+      sha: ""
+
+base:
+  image: ubuntu:26.04
+  config: rwx/base 1.2.4
+
+tasks:
+  - key: system
+    run: |
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update
+      apt-get install -y git curl ca-certificates xz-utils build-essential python3 pkg-config libssl-dev protobuf-compiler cmake
+      curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1
+      npm install -g turbo@2.11.14 pnpm@12.23.0
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+
+  - key: image
+    use: system
+    env:
+      PATH: /root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+      DOCKER_BUILD: "1"
+      NEXT_MANUAL_SIG_HANDLE: "true"
+      CI: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      SHA: ${{ init.sha }}
+    run: |
+      git clone https://github.com/elviskahoro/langfuse.git /app
+      cd /app && git checkout "$SHA"
+      BULLMQ_SHA=$(git ls-remote https://github.com/elviskahoro/modal-bullmq.git main | cut -f1)
+      sed -i "s#modal-bullmq\#main#modal-bullmq\#${BULLMQ_SHA}#" pnpm-workspace.yaml
+      pnpm install --no-frozen-lockfile
+      NODE_OPTIONS=--max-old-space-size=14000 turbo run build --filter=web --filter=worker
+      echo "/app" > $RWX_IMAGE/workdir
