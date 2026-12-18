@@ -54,6 +54,9 @@ if [ "${BOMBADIL:-0}" = 1 ]; then
   SPEC=/tmp/bombadil-spec; rm -rf "$SPEC"; mkdir -p "$SPEC"
   (cd "$SPEC" && npm init -y >/dev/null && npm install --silent @antithesishq/bombadil@0.8.0)
   cp /app/deploy/e2e/bombadil.spec.ts "$SPEC/spec.ts"
+  echo "--- diag: http"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:3000/auth/sign-in
+  echo "--- diag: dom"; timeout 60 google-chrome --headless --no-sandbox --virtual-time-budget=15000 --dump-dom http://127.0.0.1:3000/auth/sign-in 2>&1 | head -c 2500
+  echo; echo "--- diag: spec"; ls "$SPEC" "$SPEC/node_modules/@antithesishq" 2>&1 | head
   bombadil browser test --headless --no-sandbox --output-path="$LOGS/bombadil" --output-path-overwrite \
     --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/auth/sign-in "$SPEC/spec.ts" || fail "bombadil found a violation"
   echo "BOMBADIL OK"; exit 0
