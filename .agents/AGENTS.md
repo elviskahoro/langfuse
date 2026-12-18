@@ -147,6 +147,24 @@ langfuse/
   to a human author. Claude Code and other tools that comment as the user
   must skip it; see `cursor-agents-workflow`.
 
+## RWX CI (Modal / Hotdata fork)
+
+- RWX configs live in `.rwx/`; use the `rwx` skill (`.agents/skills/rwx/SKILL.md`)
+  before editing them. Lint with `rwx lint .rwx/<file>.yml`.
+- Auth: the CLI reads `RWX_ACCESS_TOKEN`. In Conductor sandboxes the token is
+  exported as `RWX_ACCESS_TOKEN_ELVISKAHORO`; run
+  `export RWX_ACCESS_TOKEN="$RWX_ACCESS_TOKEN_ELVISKAHORO"` first. A 403 means the
+  wrong or no token.
+- RWX clones the commit from GitHub: push before `rwx run`.
+- `.rwx/image.yml`: builds the web + worker image (`--target image`) and runs the
+  end-to-end check (`--target e2e`, `deploy/e2e/run.sh`). Stack bring-up is shared in
+  `deploy/e2e/stack.sh`.
+- `.rwx/bombadil.yml`: Bombadil UI exploration of the e2e stack
+  (`--target bombadil-ui`; see `deploy/bombadil/README.md`). Its `system` and
+  `image` tasks must stay identical to `image.yml` so RWX reuses the cache.
+- Run: `rwx run .rwx/<file>.yml --target <task> --init sha=$(git rev-parse HEAD) --wait`;
+  logs: `rwx logs <run-id> --task <key>`; failures: `rwx results <run-id>`.
+
 ## Local Data Inspection
 
 - For feature testing and debugging, inspect the local databases directly when
