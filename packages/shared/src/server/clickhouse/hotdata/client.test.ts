@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { ensureHotdataSchema } from "./bootstrap";
 import {
+  HOTDATA_TABLE_KEYS,
   HotdataClient,
   HotdataQueryError,
   inlineIdentifierParams,
@@ -111,5 +113,18 @@ describe("HotdataClient.insert", () => {
   it("still refuses command/exec", async () => {
     const c = new HotdataClient({ ...opts, fetchImpl: vi.fn() as any });
     await expect(c.command({})).rejects.toBeInstanceOf(HotdataQueryError);
+  });
+});
+
+describe("ensureHotdataSchema", () => {
+  it("creates only the tables Hotdata does not have", async () => {
+    const existing = new Set(["traces"]);
+    const bootstrapTable = vi.fn(async (t: string) => !existing.has(t));
+    const created = await ensureHotdataSchema({ bootstrapTable } as any);
+    expect(bootstrapTable).toHaveBeenCalledTimes(
+      Object.keys(HOTDATA_TABLE_KEYS).length,
+    );
+    expect(created).not.toContain("traces");
+    expect(created).toContain("events_full");
   });
 });
