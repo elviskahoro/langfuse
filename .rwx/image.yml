@@ -39,4 +39,4 @@ tasks:
       sed -i "s#modal-bullmq\#main#modal-bullmq\#${BULLMQ_SHA}#" pnpm-workspace.yaml
       pnpm install --no-frozen-lockfile
       NODE_OPTIONS=--max-old-space-size=28000 turbo run build --filter=web --filter=worker
-      echo "/app" > $RWX_IMAGE/workdir
+      echo "/app" > $RWX_IMAGE/workspace
