@@ -20,3 +20,10 @@ Status: **wiring only, untested in this monorepo** (it was not installed or buil
   - Only the deployment's own storage uses it; blob-storage integrations that pass an explicit provider keep theirs.
 - **Redis (non-queue):** `elviskahoro/modal-redis` (Lua and MULTI done; untested against Langfuse's scripts).
 - **ClickHouse:** Hotdata (`CLICKHOUSE_BACKEND=hotdata`). Reads and `insert` work; `command`/`exec` (deletes, migrations) do not.
+
+## Deploying
+Deploy credentials (`MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) live in the Infisical `/langfuse` folder of the `dev` environment. Read that one path, not `--recursive`, which also pulls other projects' duplicate keys:
+
+    infisical run --token "$INFISICAL_TOKEN_AI" --projectId "$INFISICAL_PROJECT_ID_AI" --env dev --path /langfuse -- bash deploy/modal/deploy.sh <image-tag>
+
+Run it from an RWX sandbox (`.rwx/sandbox.yml`, Python 3.14 with `modal`) via `rwx sandbox exec`. The image tag is the 12-character commit sha the image was pushed under.
