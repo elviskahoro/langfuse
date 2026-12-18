@@ -1,0 +1,33 @@
+# Sandbox for deploying and testing the Modal app: rwx sandbox exec -- <command>
+on:
+  cli:
+    init:
+      commit-sha: ${{ event.git.sha }}
+
+base:
+  image: ubuntu:26.04
+  config: rwx/base 1.2.3
+
+tasks:
+  - key: code
+    call: git/clone 2.4.1
+    with:
+      preserve-git-dir: true
+      repository: https://github.com/elviskahoro/langfuse.git
+      ref: ${{ init.commit-sha }}
+      github-token: ${{ github.token }}
+
+  - key: tools
+    use: code
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y curl ca-certificates nodejs npm
+      curl -LsSf https://astral.sh/uv/install.sh | sh
+      export PATH="$HOME/.local/bin:$PATH"
+      uv venv --python 3.14 "$HOME/venv"
+      uv pip install --python "$HOME/venv/bin/python" modal
+      echo "$HOME/venv/bin" >> $RWX_ENV/PATH
+
+  - key: sandbox
+    use: tools
+    run: rwx-sandbox

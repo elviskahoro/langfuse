@@ -81,11 +81,28 @@ export class FileStorageService implements StorageService {
     await this.uploadFile({ fileName: path, fileType: "application/json", data: stringifyWithSizeHint(body, maxStringLength) });
   }
 
+  /**
+   * Read a file from the local directory. A Modal Volume write is not visible to
+   * other containers, so on ENOENT ask the web app (which wrote the file) for it
+   * through its signed `/api/storage/file` endpoint.
+   */
+  private async readWithRemoteFallback(path: string): Promise<Buffer> {
+    const full = this.resolvePath(path);
+    try {
+      return await readFile(full);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      const res = await fetch(await this.getSignedUrl(path, 60)).catch(() => null);
+      if (!res?.ok) throw e;
+      return Buffer.from(await res.arrayBuffer());
+    }
+  }
+
   async download(path: string) {
-    return readFile(this.resolvePath(path), "utf8");
+    return (await this.readWithRemoteFallback(path)).toString("utf8");
   }
   async downloadBytes(path: string) {
-    return new Uint8Array(await readFile(this.resolvePath(path)));
+    return new Uint8Array(await this.readWithRemoteFallback(path));
   }
 
   private async walk(dir: string, out: string[]) {
