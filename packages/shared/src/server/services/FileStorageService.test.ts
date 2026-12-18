@@ -1,7 +1,7 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FileStorageService, signClaims, verifyClaims } from "./FileStorageService";
 
 const mk = async () => new FileStorageService({ rootDir: await mkdtemp(join(tmpdir(), "fs-")), baseUrl: "https://lf.example", secret: "s3cret" });
@@ -42,5 +42,20 @@ describe("FileStorageService", () => {
     await s.writeVerified("u/f.bin", body, createHash("sha256").update(body).digest("base64"));
     expect(await s.download("u/f.bin")).toBe("data");
     await expect(s.writeVerified("u/g.bin", body, "AAAA")).rejects.toThrow(/sha256/);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  it("falls back to the web app when the file is not visible locally", async () => {
+    const writer = await mk();
+    const reader = await mk();
+    await writer.uploadFile({ fileName: "otel/x.json", fileType: "application/json", data: "{}" });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const q = new URL(url).searchParams;
+      const ok = verifyClaims("s3cret", { action: "get", path: q.get("p")!, exp: Number(q.get("e")) }, q.get("s")!);
+      if (!ok) return new Response(null, { status: 403 });
+      if ((await writer.getObjectContentLength(q.get("p")!)) === undefined) return new Response(null, { status: 404 });
+      return new Response(await writer.download(q.get("p")!));
+    });
+    expect(await reader.download("otel/x.json")).toBe("{}");
+    await expect(reader.download("otel/missing.json")).rejects.toThrow();
   });
 });
