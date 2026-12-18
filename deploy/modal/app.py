@@ -11,41 +11,16 @@ import subprocess
 
 import modal
 
-REPO = os.environ.get("LANGFUSE_REPO", "https://github.com/elviskahoro/langfuse.git")
-REF = os.environ.get("LANGFUSE_REF", "modal-deploy")
-
-def _sha(repo: str, ref: str) -> str:
-    return subprocess.run(["git", "ls-remote", repo, ref], capture_output=True, text=True, check=True).stdout.split()[0]
-
-
-# Pinning to commits keeps Modal's layer cache honest: a new commit rebuilds the layer.
-LANGFUSE_SHA = _sha(REPO, REF)
-BULLMQ_SHA = _sha("https://github.com/elviskahoro/modal-bullmq.git", "main")
 
 app = modal.App("langfuse")
 storage = modal.Volume.from_name("langfuse-storage", create_if_missing=True, version=2)
 secret = modal.Secret.from_name("langfuse")
 
-image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .apt_install("git", "curl", "ca-certificates", "xz-utils", "build-essential", "python3", "pkg-config", "libssl-dev", "protobuf-compiler", "cmake")
-    .run_commands(
-        "curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1",
-        "npm install -g turbo@2.11.14 pnpm@12.23.0",
-        # packages/native is a Rust (napi-rs) addon.
-        "curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal",
-    )
-    .env({"PATH": "/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"})
-    .env({"DOCKER_BUILD": "1", "NEXT_MANUAL_SIG_HANDLE": "true", "CI": "1", "NEXT_TELEMETRY_DISABLED": "1"})
-    .run_commands(
-        f"git clone {REPO} /app && cd /app && git checkout {LANGFUSE_SHA}",
-        f"cd /app && sed -i 's#modal-bullmq\\#main#modal-bullmq\\#{BULLMQ_SHA}#' pnpm-workspace.yaml",
-        "cd /app && pnpm install --no-frozen-lockfile",
-        "cd /app && NODE_OPTIONS=--max-old-space-size=14000 turbo run build --filter=web --filter=worker",
-        gpu=None,
-    )
-    .workdir("/app")
-)
+# The image is built on RWX (.rwx/image.yml) and pushed to Cloudflare's registry. The registry
+# password is short-lived, so deploy.sh refreshes the `cf-registry` secret before each deploy.
+IMAGE_REF = os.environ["LANGFUSE_IMAGE"]  # registry.cloudflare.com/<account>/langfuse-modal:<sha12>
+registry_secret = modal.Secret.from_name("cf-registry")  # refreshed by deploy.sh
+image = modal.Image.from_registry(IMAGE_REF, secret=registry_secret, add_python="3.12").workdir("/app")
 
 COMMON = dict(
     image=image,
