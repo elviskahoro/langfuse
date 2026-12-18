@@ -49,6 +49,13 @@ nohup node worker/dist/index.js > "$LOGS/worker.log" 2>&1 &
 for i in $(seq 1 90); do curl -sf -o /dev/null http://127.0.0.1:3000/api/public/health && break; sleep 2; done
 curl -sf -o /dev/null http://127.0.0.1:3000/api/public/health || fail "web did not become healthy"
 
+# BOMBADIL=1: fuzz the running web app with Bombadil instead of the Hotdata round trip.
+if [ "${BOMBADIL:-0}" = 1 ]; then
+  bombadil browser test --headless --no-sandbox --output-path="$LOGS/bombadil" --output-path-overwrite \
+    --time-limit="${TIME_LIMIT:-2m}" http://127.0.0.1:3000/ || fail "bombadil found a violation"
+  echo "BOMBADIL OK"; exit 0
+fi
+
 TRACE=$(openssl rand -hex 16); SPAN=$(openssl rand -hex 8); NOW=$(date +%s)000000000
 CODE=$(curl -s -o "$LOGS/otlp.out" -w '%{http_code}' -u pk-lf-e2e:sk-lf-e2e -X POST http://127.0.0.1:3000/api/public/otel/v1/traces \
   -H 'Content-Type: application/json' -H 'x-langfuse-ingestion-version: 4' \

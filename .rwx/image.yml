@@ -93,3 +93,16 @@ tasks:
     run: |
       bombadil --version
       google-chrome --version
+
+  # Runs Bombadil against the live web app started by deploy/e2e/run.sh.
+  - key: bombadil-run
+    use: [image, chrome-install, bombadil-install]
+    runner:
+      cpus: 8
+      memory: 32gb
+    env:
+      BOMBADIL: "1"
+      TIME_LIMIT: 2m
+    run: |
+      export PATH="$HOME/.cargo/bin:$PATH"
+      timeout 900 bash /app/deploy/e2e/run.sh < /dev/null
