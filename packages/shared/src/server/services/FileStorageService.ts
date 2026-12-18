@@ -134,11 +134,15 @@ export class FileStorageService implements StorageService {
   async getObjectContentLength(path: string) {
     try { return (await stat(this.resolvePath(path))).size; } catch { return undefined; }
   }
-  async getObjectContentType(path: string) {
-    // Content types are not stored on a filesystem; infer from the extension.
-    if (!(await this.getObjectContentLength(path)) && !(await stat(this.resolvePath(path)).catch(() => null))) return undefined;
+  protected contentTypeFor(path: string) {
     const ext = path.split(".").pop()?.toLowerCase();
     return ({ json: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", mp4: "video/mp4", pdf: "application/pdf", txt: "text/plain", csv: "text/csv" } as Record<string, string>)[ext ?? ""] ?? "application/octet-stream";
+  }
+
+  async getObjectContentType(path: string) {
+    // Content types are not stored on a filesystem; infer from the extension.
+    if (!(await stat(this.resolvePath(path)).catch(() => null))) return undefined;
+    return this.contentTypeFor(path);
   }
 
   async deleteFiles(paths: string[]) {

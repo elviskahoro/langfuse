@@ -514,7 +514,7 @@ const EnvSchema = z.object({
   LANGFUSE_CROSS_ACCOUNT_ROLE_ARN: z.string().optional(),
   // `filesystem` stores objects in LANGFUSE_FILE_STORAGE_DIR (a mounted Modal Volume)
   // and serves signed URLs from /api/storage/file on NEXTAUTH_URL.
-  LANGFUSE_STORAGE_BACKEND: z.enum(["s3", "filesystem"]).default("s3"),
+  LANGFUSE_STORAGE_BACKEND: z.enum(["s3", "filesystem", "redis"]).default("s3"),
   LANGFUSE_FILE_STORAGE_DIR: z.string().default("/data/storage"),
   LANGFUSE_FILE_STORAGE_SECRET: z.string().optional(),
   LANGFUSE_USE_AZURE_BLOB: z.enum(["true", "false"]).default("false"),

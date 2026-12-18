@@ -18,7 +18,7 @@ async function readBody(req: NextApiRequest, max: number): Promise<Buffer> {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (process.env.LANGFUSE_STORAGE_BACKEND !== "filesystem") return res.status(404).end();
+  if (!["filesystem", "redis"].includes(process.env.LANGFUSE_STORAGE_BACKEND ?? "")) return res.status(404).end();
   const q = req.query as Record<string, string | undefined>;
   const action = q.a === "put" ? "put" : q.a === "get" ? "get" : null;
   if (!action || !q.p || !q.e || !q.s) return res.status(400).end();

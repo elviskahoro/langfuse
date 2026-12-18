@@ -516,7 +516,7 @@ export class StorageServiceFactory {
     s3RequestTimeoutMs?: number;
     sendContentMd5?: boolean;
   }): StorageService {
-    if (env.LANGFUSE_STORAGE_BACKEND === "filesystem") {
+    if (env.LANGFUSE_STORAGE_BACKEND !== "s3") {
       // Selected for the deployment's own storage; blob-storage integrations
       // that pass an explicit provider flag still get their own backend.
       const useExplicit =
