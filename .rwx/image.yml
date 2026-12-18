@@ -13,10 +13,10 @@ tasks:
   - key: system
     run: |
       export DEBIAN_FRONTEND=noninteractive
-      apt-get update
-      apt-get install -y git curl ca-certificates xz-utils build-essential python3 pkg-config libssl-dev protobuf-compiler cmake
-      curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1
-      npm install -g turbo@2.11.14 pnpm@12.23.0
+      sudo apt-get update
+      sudo apt-get install -y git curl ca-certificates xz-utils build-essential python3 pkg-config libssl-dev protobuf-compiler cmake
+      curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | sudo tar -xJ -C /usr/local --strip-components=1
+      sudo npm install -g turbo@2.11.14 pnpm@12.23.0
       curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
 
   - key: image
