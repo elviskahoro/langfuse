@@ -42,6 +42,7 @@ export LANGFUSE_INIT_USER_EMAIL=e2e@example.com LANGFUSE_INIT_USER_NAME=e2e LANG
 unset DOCKER_BUILD
 
 pnpm --filter @langfuse/shared exec prisma migrate deploy > "$LOGS/migrate.log" 2>&1 || fail "prisma migrate"
+(cd deploy/hotdata-corpus && pnpm dlx tsx bootstrap.ts) > "$LOGS/hotdata-bootstrap.log" 2>&1 || fail "hotdata schema bootstrap"
 
 nohup node worker/dist/index.js > "$LOGS/worker.log" 2>&1 &
 (PORT=3000 HOSTNAME=0.0.0.0 nohup pnpm --filter web exec next start -p 3000 -H 0.0.0.0 > "$LOGS/web.log" 2>&1 &)
