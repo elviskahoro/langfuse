@@ -3,6 +3,7 @@ import { weighted } from "@antithesishq/bombadil/browser";
 import {
   clicks,
   inputs,
+  reload,
   scroll,
 } from "@antithesishq/bombadil/browser/defaults/actions";
 
@@ -15,4 +16,6 @@ export const explore = weighted([
   [100, clicks],
   [30, inputs],
   [10, scroll],
+  // Fallback so a page with nothing interactive yet (still hydrating) is not a dead end.
+  [1, reload],
 ]);
