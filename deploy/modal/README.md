@@ -19,7 +19,7 @@ Status: **wiring only, untested in this monorepo** (it was not installed or buil
   - Unit tests pass (4, in a scratch directory). Volume writes are not visible across containers and the JS SDK cannot commit or reload, so on `ENOENT` `FileStorageService.download*` fetches the file from the web app through a signed `/api/storage/file` URL (the worker needs `NEXTAUTH_URL` set to the public web URL). **Not verified:** the monorepo build and the web route.
   - Only the deployment's own storage uses it; blob-storage integrations that pass an explicit provider keep theirs.
 - **Redis (non-queue):** `elviskahoro/modal-redis` (Lua and MULTI done; untested against Langfuse's scripts).
-- **ClickHouse:** Hotdata (`CLICKHOUSE_BACKEND=hotdata`). Reads and `insert` work; `command`/`exec` (deletes, migrations) do not.
+- **ClickHouse:** Hotdata (`CLICKHOUSE_BACKEND=hotdata`). Reads and `insert` work; `command`/`exec` (deletes, migrations) do not. `deploy.sh` runs `deploy/hotdata-corpus/bootstrap.ts` first to create any missing tables, so `HOTDATA_API_KEY`, `HOTDATA_WORKSPACE_ID` and `HOTDATA_DATABASE_ID` must be in the environment.
 
 ## Deploying
 Credentials come from the Infisical `dev` environment, read per path (never `--recursive`, which pulls other projects' duplicate keys): `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `/langfuse` (a token scoped to Workers Containers Write), and `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` from `/elviskahoro`.
