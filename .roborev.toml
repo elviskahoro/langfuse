@@ -1,0 +1,10 @@
+# Hand-maintained config read by the RWX roborev pipeline
+# (`rwx run .rwx/roborev.yml --wait`, the only way roborev runs; no local
+# roborev or local codex/claude review agent). Reviews are blocking; no
+# post-commit auto-review hook is used.
+#
+# Review with the pi agent via the Vercel AI Gateway (AI_GATEWAY_API_KEY comes from the
+# RWX `code-review` vault). The model line is only a default; .rwx/roborev.yml
+# sets it per attempt from the vault var GATEWAY_MODELS.
+agent = "pi"
+model = "vercel/nvidia/nemotron-3.5-lightning-free"
