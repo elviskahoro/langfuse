@@ -3,6 +3,14 @@
 import { HotdataClient } from "../../packages/shared/src/server/clickhouse/hotdata/client";
 import { ensureHotdataSchema } from "../../packages/shared/src/server/clickhouse/hotdata/bootstrap";
 
+for (const name of [
+  "HOTDATA_API_KEY",
+  "HOTDATA_WORKSPACE_ID",
+  "HOTDATA_DATABASE_ID",
+]) {
+  if (!process.env[name]) throw new Error(`${name} is not set`);
+}
+
 const c = new HotdataClient({
   apiKey: process.env.HOTDATA_API_KEY!,
   workspaceId: process.env.HOTDATA_WORKSPACE_ID!,
