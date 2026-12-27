@@ -30,13 +30,27 @@ COMMON = dict(
 )
 
 
+def _redis_address() -> str | None:
+    # modal-redis scales to zero when idle (no min_containers; see
+    # bristol-ventures python/modal-redis/modal_app.py). Calling ping
+    # cold-starts it if needed and returns its current tunnel address;
+    # the Dict fallback covers a failed wake (redis paths degrade when
+    # REDIS_CONNECTION_STRING is unset, see deploy/modal/README.md).
+    try:
+        redis_cls = modal.Cls.from_name("modal-redis", "Redis", environment_name="main")
+        return redis_cls().ping.remote()
+    except Exception as exc:  # noqa: BLE001 - wake is best-effort, Dict may still hold a live address
+        print(f"modal-redis wake failed, falling back to Dict address: {exc!r}", flush=True)
+        return modal.Dict.from_name("modal-redis-meta").get("address")
+
+
 def _runtime_env(extra: dict) -> dict:
     # DOCKER_BUILD=1 is for `next build` only: at runtime it switches off env validation,
     # which also skips defaults and transforms (for example LANGFUSE_LOG_PROPAGATED_HEADERS).
     env = {**os.environ, **extra}
     env.pop("DOCKER_BUILD", None)
-    # modal-redis publishes its tunnel address (it changes on every restart) in a Dict.
-    address = modal.Dict.from_name("modal-redis-meta").get("address")
+    # modal-redis publishes its tunnel address (it changes on every restart).
+    address = _redis_address()
     if address:
         env["REDIS_CONNECTION_STRING"] = f"redis://{address}"
     return env
@@ -55,15 +69,16 @@ def web():
     subprocess.Popen(["pnpm", "--filter", "web", "exec", "next", "start", "-p", "3000", "-H", "0.0.0.0"], env=env, cwd="/app")
 
 
-@app.cls(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, min_containers=1, scaledown_window=3600)
+@app.cls(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, scaledown_window=3600)
 class Worker:
-    """Keeps the BullMQ-style consumers running: a warm container starts node on enter.
+    """Keeps the BullMQ-style consumers running: enter starts node on cold start.
 
-    min_containers=1 is intentional here, unlike web above: nothing calls Worker
-    methods remotely, so scale-to-zero would kill the consumers after
-    scaledown_window and stall the queue until some unrelated invocation happened
-    to wake one. Modal's "Inactive warm function" warning fires for this class by
-    design (zero method inputs, always-on container) and can be ignored.
+    No min_containers (scale to zero): nothing calls Worker methods remotely,
+    so the scheduled keep_worker below invokes status every 5 minutes. Each
+    call cold-starts a container if one is not running (enter restarts node)
+    and resets the 3600s scaledown window. Real invocations also retire
+    Modal's "Inactive warm function" warning, which fired for this class by
+    design under min_containers=1 (MSG-3188/MSG-3192).
     """
 
     @modal.enter()
@@ -78,3 +93,13 @@ class Worker:
     @modal.exit()
     def stop(self):
         self.proc.terminate()
+
+
+# Nothing else invokes Worker, and a long-lived worker container outlasts
+# modal-redis's scaledown_window: without periodic pings redis scales down
+# under the running node consumers (ECONNREFUSED loops in worker logs).
+# Every 5 minutes: cold-start Worker if down (enter restarts node) and ping
+# modal-redis to reset its scaledown window.
+@app.function(**COMMON, cpu=1, memory=1024, timeout=600, schedule=modal.Period(minutes=5))
+def keep_worker():
+    print(f"keep_worker: worker status={Worker().status.remote()} redis={_redis_address()}", flush=True)
