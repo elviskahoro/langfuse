@@ -42,7 +42,12 @@ def _runtime_env(extra: dict) -> dict:
     return env
 
 
-@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, min_containers=1, scaledown_window=610)
+# No min_containers: scale to zero when idle. Pinning 1 kept a warm container billed
+# 24/7 and drew Modal's "Inactive warm function" warnings (MSG-3188) whenever the
+# UI/SDK went a day without a request. First request after idle pays the cold start
+# (web_server startup_timeout=300 covers next start); scaledown_window keeps it warm
+# for 610s after traffic.
+@app.function(**COMMON, cpu=2, memory=4096, timeout=3600, scaledown_window=610)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(3000, startup_timeout=300)
 def web():
@@ -52,7 +57,14 @@ def web():
 
 @app.cls(**COMMON, cpu=2, memory=4096, timeout=24 * 3600, min_containers=1, scaledown_window=3600)
 class Worker:
-    """Keeps the BullMQ-style consumers running: a warm container starts node on enter."""
+    """Keeps the BullMQ-style consumers running: a warm container starts node on enter.
+
+    min_containers=1 is intentional here, unlike web above: nothing calls Worker
+    methods remotely, so scale-to-zero would kill the consumers after
+    scaledown_window and stall the queue until some unrelated invocation happened
+    to wake one. Modal's "Inactive warm function" warning fires for this class by
+    design (zero method inputs, always-on container) and can be ignored.
+    """
 
     @modal.enter()
     def start(self):
