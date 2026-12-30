@@ -65,8 +65,8 @@ describe("HotdataClient.insert", () => {
           status: 200,
           json: async () => ({
             columns: ["column_name"],
-            rows: [["id"], ["project_id"], ["name"]],
-            row_count: 3,
+            rows: [["id"], ["project_id"], ["name"], ["attributes"], ["tags"]],
+            row_count: 5,
           }),
         } as Response;
       if (url.endsWith("/uploads"))
@@ -87,7 +87,7 @@ describe("HotdataClient.insert", () => {
       values: [
         { id: "a", project_id: "p", name: "x" },
         { id: "a", project_id: "p", name: "y" },
-        { id: "b", project_id: "p" },
+        { id: "b", project_id: "p", attributes: {}, tags: [] },
       ],
     });
     const put = calls.find((x) => x.url === "https://s3/put")!;
@@ -100,8 +100,14 @@ describe("HotdataClient.insert", () => {
           .map((l) => JSON.parse(l))
       : [];
     expect(rows).toEqual([
-      { id: "a", project_id: "p", name: "y" },
-      { id: "b", project_id: "p", name: null },
+      { id: "a", project_id: "p", name: "y", attributes: null, tags: null },
+      {
+        id: "b",
+        project_id: "p",
+        name: null,
+        attributes: {},
+        tags: [],
+      },
     ]);
     const load = calls.find((x) => x.url.includes("/loads"))!;
     expect(JSON.parse(load.body!)).toMatchObject({

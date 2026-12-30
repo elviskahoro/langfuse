@@ -17,7 +17,7 @@ and Modal for compute, queues, Redis and storage. Newest findings are most likel
 ## Hotdata
 
 - First load into a table must be `replace`. Later loads can be `append`, `upsert` (needs the full row and a `key`), `update` or `delete`.
-- **Empty `{}` and `[]` in a JSON load return HTTP 500.** Send them as null (`emptyToNull` in the client). RWX found this, not unit tests.
+- Empty `{}` and `[]` in a JSON load used to return HTTP 500; fixed upstream in hotdata-dev/cli#436, so `insert` now sends them as-is (missing columns still become null).
 - Column types come from the first load's data. A sample row gives `timestamp` as a string and `metadata` as a struct with that sample's keys. Real Map columns need Parquet loads. Known gap.
 - Creating a typed table: load one full sample row (`replace`), then delete it by key (`HotdataClient.bootstrapTable`, samples in `deploy/hotdata-corpus/samples`).
 - `command`/`exec` (DDL, deletes, migrations) are not implemented in the client. `system.parts` and other ClickHouse system tables do not exist, so background migrations and event propagation must stay off.
