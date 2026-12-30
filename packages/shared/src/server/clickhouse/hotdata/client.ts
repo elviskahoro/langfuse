@@ -42,16 +42,9 @@ export const HOTDATA_TABLE_KEYS: Record<string, string[]> = {
   audit_logs: ["id"],
 };
 
-/** Hotdata's loader fails with HTTP 500 on empty objects and arrays, so they are sent as null. */
-const emptyToNull = (v: unknown): unknown =>
-  v === undefined ||
-  v === null ||
-  (Array.isArray(v) && v.length === 0) ||
-  (typeof v === "object" &&
-    !Array.isArray(v) &&
-    Object.keys(v as object).length === 0)
-    ? null
-    : v;
+/** Missing columns become null in a full-row upsert; present values (including `{}` and `[]`) pass through. */
+const missingToNull = (v: unknown): unknown =>
+  v === undefined || v === null ? null : v;
 
 export class HotdataQueryError extends Error {
   constructor(
@@ -318,7 +311,7 @@ export class HotdataClient {
     ];
     const dedup = new Map<string, Record<string, unknown>>();
     for (const v of values) {
-      const row = Object.fromEntries(cols.map((c) => [c, emptyToNull(v[c])]));
+      const row = Object.fromEntries(cols.map((c) => [c, missingToNull(v[c])]));
       dedup.set(
         key
           ? key.map((k) => String(row[k])).join("\u0000")
