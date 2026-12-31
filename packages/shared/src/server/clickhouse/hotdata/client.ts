@@ -142,7 +142,10 @@ export class HotdataResultSet {
 /**
  * Runs Langfuse's ClickHouse SQL on Hotdata with the server-side
  * `dialect: "clickhouse"` transpiler. `{name:Type}` placeholders are bound
- * server-side. Read path only: insert/command/exec are not implemented.
+ * server-side. Inserts go up as loads; `command`/`exec` (deletes, updates —
+ * `DELETE FROM ... WHERE` and `ALTER TABLE ... DELETE/UPDATE WHERE`, live
+ * since hotdata-dev/cli#431) run through the same query path. DDL has no
+ * Hotdata counterpart and fails server-side.
  */
 export class HotdataClient {
   private readonly apiUrl: string;
@@ -364,20 +367,41 @@ export class HotdataClient {
     return { executed: true, query_id: up.upload_id };
   }
 
-  // Deletes and DDL are not implemented yet: fail loudly instead of silently
-  // dropping data.
-  private unsupported(op: string): never {
-    throw new HotdataQueryError(
-      `Hotdata backend does not support ${op} yet (read path only)`,
-      501,
-      "NOT_IMPLEMENTED",
+  /**
+   * ClickHouse `command` as a Hotdata query: deletes and updates run through
+   * the same `POST /v1/query` path as reads (`DELETE FROM ... WHERE`, and
+   * `ALTER TABLE ... DELETE/UPDATE WHERE` since hotdata-dev/cli#431). DDL
+   * fails loudly server-side; Hotdata has no ClickHouse migrations.
+   */
+  async command({
+    query,
+    query_params = {},
+    abort_signal,
+  }: {
+    query: string;
+    query_params?: Record<string, unknown>;
+    abort_signal?: AbortSignal;
+    [k: string]: unknown;
+  }): Promise<{ query_id: string }> {
+    const inlined = inlineIdentifierParams(query, query_params);
+    const res = await this.post(
+      {
+        sql: rewriteForHotdata(inlined.sql),
+        dialect: "clickhouse",
+        params: encodeParams(inlined.params),
+      },
+      abort_signal,
     );
+    return { query_id: res.query_run_id ?? "" };
   }
-  async command(_args?: unknown): Promise<never> {
-    return this.unsupported("command");
-  }
-  async exec(_args?: unknown): Promise<never> {
-    return this.unsupported("exec");
+
+  async exec(args: {
+    query: string;
+    query_params?: Record<string, unknown>;
+    abort_signal?: AbortSignal;
+    [k: string]: unknown;
+  }): Promise<{ query_id: string }> {
+    return this.command(args);
   }
 
   private async post(

@@ -1,6 +1,6 @@
 # Deploying Langfuse web on Vercel with Hotdata as the ClickHouse backend
 
-Status: **config only, not yet deployed or verified.** The web app builds as a Next.js project; the Hotdata backend is read-only (see Limits).
+Status: **config only, not yet deployed or verified.** The web app builds as a Next.js project; the Hotdata backend serves reads, inserts and deletes (see Limits).
 
 ## Project settings
 - Root Directory: `web`; enable "Include source files outside of the Root Directory" (monorepo). `web/vercel.json` sets the install and build commands.
@@ -21,6 +21,6 @@ Status: **config only, not yet deployed or verified.** The web app builds as a N
 | `LANGFUSE_S3_*` | hosted S3-compatible bucket |
 
 ## Limits
-- **Writes:** `insert` works (NDJSON upload, then a Hotdata load that upserts by the table's logical key; the first insert into a missing table creates it with types detected from the data, so Map/Array columns follow the JSON shape). `command` and `exec` (deletes, DDL, ClickHouse migrations) still throw `NOT_IMPLEMENTED`.
+- **Writes:** `insert` works (NDJSON upload, then a Hotdata load that upserts by the table's logical key; the first insert into a missing table creates it with types detected from the data, so Map/Array columns follow the JSON shape). `command` and `exec` (deletes, updates) run through the query path since hotdata-dev/cli#431; DDL and ClickHouse migrations still fail server-side.
 - **No worker.** The BullMQ worker (`worker/`) needs an always-on process; it cannot run on Vercel. Run it on Modal or another host (not yet configured).
 - Known query gaps: `corpus/GAPS.md` and the issues tracked in elviskahoro/langfuse #1-#4.
