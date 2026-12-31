@@ -108,8 +108,19 @@ describe("HotdataClient.insert", () => {
       upload_id: "u1",
     });
   });
-  it("still refuses command/exec", async () => {
-    const c = new HotdataClient({ ...opts, fetchImpl: vi.fn() as any });
-    await expect(c.command({})).rejects.toBeInstanceOf(HotdataQueryError);
+  it("runs command through the query path", async () => {
+    const f = ok({ columns: ["rows_affected"], rows: [[3]], row_count: 1 });
+    const c = new HotdataClient({ ...opts, fetchImpl: f as any });
+    const res = await c.command({
+      query: "ALTER TABLE traces DELETE WHERE project_id = {p:String}",
+      query_params: { p: "proj" },
+    });
+    expect(res.query_id).toBe("");
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.hotdata.dev/v1/query");
+    const body = JSON.parse(init.body as string);
+    expect(body.dialect).toBe("clickhouse");
+    expect(body.sql).toContain("DELETE WHERE project_id = {p:String}");
+    expect(body.params).toEqual({ p: "proj" });
   });
 });
